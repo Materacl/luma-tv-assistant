@@ -122,8 +122,9 @@ def build(tmp, tests_only=False):
     aapt, align = (TOOLS / (t + EXE) for t in ('aapt2', 'zipalign'))
     run(javac, '--release', '11', '-encoding', 'UTF-8', '-d', tmp,
         HERE / 'src/OrbMotion.java', HERE / 'tests/OrbMotionTest.java',
+        HERE / 'src/Shortcut.java', HERE / 'tests/ShortcutTest.java',
         HERE / 'src/Palette.java', HERE / 'tests/PaletteTest.java',
-        HERE / 'src/Commands.java', HERE / 'tests/CommandsTest.java', HERE / 'tests/EnglishTest.java',
+        HERE / 'src/ProjectKey.java', HERE / 'tests/ProjectKeyTest.java', HERE / 'tests/EnglishTest.java',
         HERE / 'src/Conversation.java', HERE / 'tests/ConversationTest.java',
         HERE / 'src/AudioPacer.java', HERE / 'src/RemotePcm.java', HERE / 'tests/RemoteAudioTest.java',
         HERE / 'src/FrameCheck.java', HERE / 'src/ScreenPolicy.java', HERE / 'tests/ScreenPolicyTest.java',
@@ -132,8 +133,9 @@ def build(tmp, tests_only=False):
         HERE / 'src/WordPiece.java', HERE / 'src/RecallSearch.java', HERE / 'tests/RecallSearchTest.java',
         HERE / 'tests/AssistantTest.java', HERE / 'tests/ProfilesTest.java')
     run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.OrbMotionTest')
+    run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.ShortcutTest')
     run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.PaletteTest')
-    run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.CommandsTest')
+    run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.ProjectKeyTest')
     run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.ConversationTest')
     run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.RemoteAudioTest')
     run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.ScreenPolicyTest')

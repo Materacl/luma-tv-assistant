@@ -17,7 +17,7 @@ node --check scripts/tv-audio.js
 python -B android-tv/assistant/build.py --test
 ~~~
 
-The last command checks the English and Russian string catalogs and tool contracts, then runs eight JVM suites covering commands, speech input, conversation timing, screen policy, memory, profiles and search. The first run downloads the RuBERT vocabulary from Hugging Face and verifies its SHA-256 digest. GitHub Actions runs these checks on pushes to `main` and pull requests. The tests run without a microphone, API key or signing key.
+The last command checks the English and Russian string catalogs and tool contracts, then runs eleven JVM suites covering project key storage, cloud consent, remote shortcuts, animation, themes, audio, conversation timing, screen policy, memory, profiles and search. The first run downloads the RuBERT vocabulary from Hugging Face and verifies its SHA-256 digest. GitHub Actions runs these checks on pushes to `main` and pull requests. The tests run without a microphone, API key or signing key.
 
 ## APK
 

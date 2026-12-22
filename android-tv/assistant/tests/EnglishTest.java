@@ -1,29 +1,10 @@
 package io.github.materacl.luma;
 
 import java.util.List;
-import java.util.Map;
 
-/** English commands, introductions and boundaries used by both speech paths. */
+/** English introductions and conversation boundaries. */
 public final class EnglishTest {
     public static void main(String[] args) {
-        Map<String,String> commands = Map.ofEntries(
-            Map.entry("Luma, please pause the video.", "pause"), Map.entry("Resume", "play"),
-            Map.entry("Can you turn down the volume?", "quieter"), Map.entry("Volume up", "louder"),
-            Map.entry("Open YouTube","youtube"), Map.entry("Open you tube","youtube"),
-            Map.entry("Go home","home"), Map.entry("Move left","left"), Map.entry("Go back","back"),
-            Map.entry("Next episode","next"), Map.entry("Previous track","previous"),
-            Map.entry("What time is it?", "time"), Map.entry("What day is it?", "date"),
-            Map.entry("Mute","mute"), Map.entry("Unmute","unmute"), Map.entry("Open TV settings","settings"),
-            Map.entry("Play my playlist",""), Map.entry("Do not pause",""));
-        commands.forEach((phrase,action)->{assert Commands.parse(phrase).equals(action):phrase;});
-        assert "pause".equals(Commands.parse(Commands.resolveRetry("past the video","pause the video")));
-        assert "unmute".equals(Commands.parse(Commands.resolveRetry("on mute","un mute")));
-        assert "luma pause".equals(Commands.resolveRetry("luma pass","luma pause"));
-        assert Commands.resolveRetry("pass","play").equals("pass");
-        assert Commands.resolveRetry("past the video","[unk] pause").equals("past the video");
-        for(String text:List.of("do not pause", "never pass", "pass the salt", "my name is Alex",
-                "cancel", "play video", "what did they say", "do not pass the video"))
-            assert Commands.resolveRetry(text,"pause").equals(text);
         assert "".equals(People.setupName("Luma, remember me"));
         assert "Alex".equals(People.setupName("Remember me, my name is Alex"));
         assert "".equals(People.setupName("Create a Luma profile"));
@@ -55,6 +36,6 @@ public final class EnglishTest {
         assert memory.remove("Forget jazz","jazz");
         assert RecallSearch.browse("What do you remember about me?");
         assert Recall.authorizedClear("Forget everything");
-        System.out.println("English commands, profiles and memory OK");
+        System.out.println("English profiles and memory OK");
     }
 }

@@ -315,7 +315,7 @@ final class Live extends WebSocketListener {
         applyIntroduction(request);
         boolean allowImage=app.getSharedPreferences("voice",Context.MODE_PRIVATE).getBoolean("frames",false);
         boolean control="control_tv".equals(fn)&&args.length()==1&&
-            (BASIC.contains(name)||Commands.APPS.containsKey(name)||Commands.DIRECTION.contains(name)
+            (BASIC.contains(name)||Actions.APPS.containsKey(name)||Actions.DIRECTION.contains(name)
               ||Actions.VOLUME.containsKey(name)||Actions.MEDIA.containsKey(name));
         boolean recall="memory".equals(fn)&&args.length()==2;
         // A generic memory.read proposed by the model must not expand an ordinary question into a profile dump.

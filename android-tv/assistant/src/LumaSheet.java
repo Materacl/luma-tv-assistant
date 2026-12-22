@@ -186,6 +186,9 @@ final class LumaSheet extends FrameLayout {
                 case "mic":
                     c.drawRoundRect(9,2,15,14,3,3,p);c.drawArc(5,4,19,18,0,180,false,p);
                     c.drawLine(12,18,12,22,p);break;
+                case "remote":
+                    c.drawRoundRect(6,2,18,22,4,4,p);c.drawCircle(12,9,3,p);
+                    c.drawLine(10,16,14,16,p);break;
                 case "screen":
                     c.drawRoundRect(2,4,22,17,3,3,p);c.drawLine(8,21,16,21,p);break;
                 case "picture":

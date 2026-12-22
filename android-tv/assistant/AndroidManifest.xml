@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.materacl.luma"
-    android:versionCode="19" android:versionName="1.7.1">
+    android:versionCode="20" android:versionName="1.8">
     <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="35"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <uses-feature android:name="android.software.leanback"/>
@@ -52,6 +52,8 @@
         </service>
         <service android:name=".Handset" android:foregroundServiceType="microphone" android:exported="false"/>
         <activity android:name=".AudioConsent" android:exported="false" android:excludeFromRecents="true"/>
+        <activity android:name=".KeyEntry" android:exported="false" android:excludeFromRecents="true"
+            android:screenOrientation="landscape"/>
         <activity android:name=".SpeakerSetup" android:exported="false" android:excludeFromRecents="true"
             android:screenOrientation="landscape"/>
         <service android:name=".PlayerCapture" android:foregroundServiceType="mediaProjection" android:exported="false"/>

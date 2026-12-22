@@ -14,7 +14,7 @@ body:
     attributes:
       label: Luma version
       description: Check Android app info or the name of the APK you installed.
-      placeholder: "1.7"
+      placeholder: "1.8"
     validations:
       required: true
   - type: input
@@ -30,8 +30,8 @@ body:
       label: Where did this happen?
       options:
         - Installation or updates
-        - Remote or microphone
-        - Offline commands
+        - Remote, activation button or microphone
+        - API key setup
         - GPT-Live
         - Screen control or player audio
         - Profiles or memory

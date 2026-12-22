@@ -116,7 +116,7 @@ public final class Captions extends Service {
                 }
                 if(!"talk".equals(mode))return;
                 if(!overlay)emit("warning",tr(R.string.captions_overlay));
-                if(!DeviceKey.present(getSharedPreferences("voice",MODE_PRIVATE))){
+                if(DeviceKey.state(getSharedPreferences("voice",MODE_PRIVATE))!=ProjectKey.State.READY){
                     emit("error",tr(R.string.setup_first));return;
                 }
                 live=new Live(Captions.this,true,this);

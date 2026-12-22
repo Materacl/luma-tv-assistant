@@ -7,13 +7,9 @@ import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
-import java.security.spec.MGF1ParameterSpec;
 import java.util.Arrays;
-import javax.crypto.Cipher;
-import javax.crypto.spec.OAEPParameterSpec;
-import javax.crypto.spec.PSource;
 
-/** Provisioning sends only the public key and OAEP ciphertext across ADB. */
+/** The TV form and the ADB helper store the same encrypted value. */
 final class DeviceKey {
     private static final String STORE="AndroidKeyStore", ALIAS="luma.voice.v1", BLOB="wrappedKey";
     private static KeyStore store() throws Exception {
@@ -21,7 +17,7 @@ final class DeviceKey {
         keys.load(null);
         return keys;
     }
-    static synchronized String publicKey() throws Exception {
+    private static synchronized PublicKey publicKeyForWrapping() throws Exception {
         KeyStore keys=store();
         if(!keys.containsAlias(ALIAS)){
             KeyPairGenerator gen=KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_RSA,STORE);
@@ -30,29 +26,37 @@ final class DeviceKey {
                 .setDigests(KeyProperties.DIGEST_SHA256,KeyProperties.DIGEST_SHA1).build());
             gen.generateKeyPair();
         }
-        return Base64.encodeToString(keys.getCertificate(ALIAS).getPublicKey().getEncoded(),Base64.NO_WRAP);
+        return keys.getCertificate(ALIAS).getPublicKey();
     }
-    private static String open(String blob) throws Exception {
-        Cipher cipher=Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding");
-        cipher.init(Cipher.DECRYPT_MODE,store().getKey(ALIAS,null),
-            new OAEPParameterSpec("SHA-256","MGF1",MGF1ParameterSpec.SHA1,PSource.PSpecified.DEFAULT));
-        byte[] raw=cipher.doFinal(Base64.decode(blob,Base64.NO_WRAP));
-        try {
-            String key=new String(raw,StandardCharsets.US_ASCII);
-            if(!key.matches("sk-proj-[a-zA-Z0-9_-]{32,182}"))throw new GeneralSecurityException();
-            return key;
-        }finally{Arrays.fill(raw,(byte)0);}
+    static String publicKey() throws Exception {
+        return Base64.encodeToString(publicKeyForWrapping().getEncoded(),Base64.NO_WRAP);
+    }
+    private static byte[] open(String blob) throws Exception {
+        return ProjectKey.unwrap((PrivateKey)store().getKey(ALIAS,null),Base64.decode(blob,Base64.NO_WRAP));
     }
     static String read(Context ctx) throws Exception {
-        return open(ctx.getSharedPreferences("voice",0).getString(BLOB,""));
+        SharedPreferences prefs=ctx.getSharedPreferences("voice",0);
+        if(state(prefs)!=ProjectKey.State.READY)throw new GeneralSecurityException();
+        byte[] raw=open(prefs.getString(BLOB,""));
+        try{return new String(raw,StandardCharsets.US_ASCII);}
+        finally{Arrays.fill(raw,(byte)0);}
     }
-    static boolean present(SharedPreferences prefs){return prefs.contains(BLOB);}
-    static boolean install(Context ctx,String blob) throws Exception {
-        open(blob);
+    static ProjectKey.State state(SharedPreferences prefs){
+        return ProjectKey.state(prefs.contains(BLOB),prefs.getBoolean("live",false));
+    }
+    static synchronized boolean save(Context ctx,byte[] raw) throws Exception {
+        try{
+            byte[] wrapped=ProjectKey.wrap(publicKeyForWrapping(),raw);
+            return install(ctx,Base64.encodeToString(wrapped,Base64.NO_WRAP));
+        }finally{Arrays.fill(raw,(byte)0);}
+    }
+    static synchronized boolean install(Context ctx,String blob) throws Exception {
+        // Verify that this device can decrypt the new value before replacing a stored key.
+        Arrays.fill(open(blob),(byte)0);
         return ctx.getSharedPreferences("voice",0).edit().putString(BLOB,blob)
             .putBoolean("live",true).remove("token").commit();
     }
-    static void forget(SharedPreferences prefs){
+    static synchronized void forget(SharedPreferences prefs){
         prefs.edit().remove(BLOB).remove("token").putBoolean("live",false).apply();
         try{store().deleteEntry(ALIAS);}catch(Exception ignored){}
     }

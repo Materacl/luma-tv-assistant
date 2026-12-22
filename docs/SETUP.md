@@ -1,11 +1,15 @@
 # Set up Luma
 
+[Install the APK](#installation) · [Enter your API key](#gpt-live) · [Set up a remote button](#activation-button) · [Check privacy settings](#what-leaves-the-tv)
+
+**Luma 1.8 uses GPT-Live for every voice command.** You need internet access, an OpenAI project key and access to the configured models. You can set up Luma entirely on the TV.
+
 ## Installation
 
 Download the ARM64 APK and `SHA256SUMS.txt` from the [latest release](https://github.com/Materacl/luma-tv-assistant/releases/latest). Compare the APK’s SHA-256 digest with the entry for that file. For example, on Windows use PowerShell.
 
 ~~~powershell
-Get-FileHash .\Luma-1.7.1-arm64-v8a.apk -Algorithm SHA256
+Get-FileHash .\Luma-1.8-arm64-v8a.apk -Algorithm SHA256
 ~~~
 
 Open the APK in a file manager on the TV. To install from a trusted computer instead, use [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools). Connect your TV and approve debugging on the device. Replace `SERIAL` below with the identifier in the first column of `adb devices`.
@@ -14,16 +18,44 @@ Open the APK in a file manager on the TV. To install from a trusted computer ins
 adb devices
 adb -s SERIAL shell getprop ro.build.version.sdk
 adb -s SERIAL shell getprop ro.product.cpu.abilist
-adb -s SERIAL install -r Luma-1.7.1-arm64-v8a.apk
+adb -s SERIAL install -r Luma-1.8-arm64-v8a.apk
 ~~~
 
 Check for SDK 33 or higher and `arm64-v8a` in the ABI list. Updates require the same signing certificate. If Android reports a signature mismatch, check the origin of both builds. Uninstalling erases local data, including enrolled profiles.
 
+## GPT-Live
+
+### Enter your key on the TV
+
+1. On a device you trust, create a dedicated [OpenAI project key](https://platform.openai.com/api-keys). Check your [API limits](https://platform.openai.com/settings/organization/limits), balance and model access. The [English](../android-tv/assistant/res/raw/live.json) and [Russian](../android-tv/assistant/res/raw/live_ru.json) configurations use the same models. API usage may incur charges.
+2. Open **Luma**. On the first screen, choose **Enter API key**. You can also press **Right → GPT-Live → Enter API key**.
+3. Enter the complete key beginning with `sk-proj-`. Use a trusted keyboard that supports typing or pasting on your TV. If the on-screen keyboard covers the controls, press **Back** once to close it. Press **Down** to focus **Save and enable GPT-Live**, then press **OK**.
+4. **Key saved** confirms local storage. Saving does not open the microphone or test the key against OpenAI. Press **OK** when ready, allow microphone access and ask “What time is it?” This first conversation checks access to the service.
+
+<img src="images/setup.png" width="574" alt="The first Luma screen with Enter API key selected above Language and Luma settings">
+
+**Already using Luma?** Updates preserve stored keys and profiles. If you previously chose offline commands, select **Enable GPT-Live with saved key** to start using cloud conversations. If you still see **Mode** or **Project key required** without an input field, install version 1.8 or later.
+
+**Replace or remove a key** under **Right → GPT-Live**. The replacement field starts empty. **Remove API key** keeps profiles and memories. **Forget connection** also removes profiles and memories. Removing a key on the TV leaves it active in your OpenAI account. Revoke a lost or exposed key in the [API dashboard](https://platform.openai.com/api-keys).
+
+**Use a trusted TV.** Luma masks input and stores the encrypted key in private app preferences. The private key used to decrypt it stays in [Android Keystore](https://developer.android.com/privacy-and-security/keystore). A keyboard can see what you type, and someone with full control of the TV may be able to use the key. Anyone who can start a conversation can incur charges. Review [OpenAI’s key safety guidance](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety) before using a shared device. Never post keys in issues or screenshots.
+
+### Optional computer setup
+
+If entering a long key on your TV is difficult, use Python 3.13 and ADB on a trusted computer. Connect the TV as described under [Installation](#installation). From the repository root, replace `SERIAL` with your device identifier.
+
+~~~powershell
+python -m pip install -r scripts/requirements-key.txt
+python -B scripts/luma_key.py SERIAL
+~~~
+
+Enter the project key only at the hidden prompt. The helper uses the TV’s public key to encrypt it, sends the encrypted value and enables GPT-Live. Run the same command to replace the key. Disable debugging when you finish. Reopen Luma to see the new status.
+
 ## Language
 
-Luma starts in English unless you have already selected Russian for this app. Open **Luma**, press **Right**, then select **Language**. Choose English or Russian with the arrow keys and press **OK**. The two options are listed in their native languages. To return to English from Russian, look for the globe icon next to the language selector.
+Luma starts in English. Choose **Language** on the first screen or press **Right → Language**. Select English or Russian and press **OK**. The choice applies to menus, profile setup and spoken replies on this TV. Existing profiles and memories keep their original language.
 
-The selection is saved for Luma on this TV. It applies to the interface, local speech model, enrollment prompts, text-to-speech and GPT-Live. Both offline speech models come with the APK. Local spoken feedback requires a matching offline voice installed in Android. For an unclear English pause or unmute command, Luma can check up to four seconds of the same audio again on the TV. The temporary buffer stays in memory and is cleared after the command. Existing profile names and memories remain in the language you used to create them. You can change languages without enrolling again.
+The bundled Vosk models support local voice matching and name dictation during profile setup. Voice commands go to GPT-Live. Spoken enrollment prompts depend on an installed Android voice for the selected language.
 
 ## Theme
 
@@ -33,26 +65,22 @@ Open Luma and press **Right**. Choose **Theme** below **Language**, select **Dar
 
 ## Remote control
 
-Open Luma from the app list. Press **OK**, grant microphone access and ask “What time is it?” If your TV lets you choose a voice assistant, select Luma in Android settings. Luma accepts the system actions `ASSIST`, `VOICE_ASSIST` and `WEB_SEARCH`. Some devices reserve the microphone button for system search. You can still start Luma from the app list.
+If Android lets you choose a voice assistant, select Luma in system settings. Luma accepts `ASSIST`, `VOICE_ASSIST` and `WEB_SEARCH`. Some devices reserve the microphone button for system search. You can always open Luma and press **OK** after [setup](#gpt-live).
 
-For the conversation panel over other apps, allow Luma to display over other apps and enable screen control. **Back** ends a conversation. **OK** can also end a session started from the remote.
+For the conversation panel over other apps, allow Luma to display over other apps and enable screen control. **Back** ends a conversation. **OK** can also end a session started from the remote. Luma buffers up to 15 seconds of speech in RAM while connecting. You can interrupt a reply. After 15 seconds without speech or a spoken reply, Luma ends the conversation. Connection loss and service limits can also end a session.
 
-## GPT-Live
+## Activation button
 
-You can skip this section for [offline commands](../android-tv/assistant/src/Commands.java).
+The default behavior is unchanged. To add a shortcut when the usual microphone button is missing or reserved, use a spare button that Android delivers to Luma.
 
-1. Check your OpenAI project’s [API limits](https://platform.openai.com/settings/organization/limits), balance and access to the models configured in [English](../android-tv/assistant/res/raw/live.json) and [Russian](../android-tv/assistant/res/raw/live_ru.json). Both configurations use the same models and tools. API usage can incur charges.
-2. Connect your TV to the internet. Luma uses the network selected by Android.
-3. Create a dedicated [project key](https://platform.openai.com/api-keys). Use Python 3.13 and ADB on a trusted computer. Run these commands in an interactive terminal from the repository root.
+1. Open Luma and press **Right → Activation button**.
+2. If prompted, select **Open Accessibility settings**. Enable **Luma · Screen control** only if you accept the [access it grants](#screen-control-and-video-audio). Return to Luma and open **Activation button** again.
+3. Select **Choose a button**. Press a spare button, such as a color button, **Guide** or **Info**, within 20 seconds. Check the detected name and select **Use this button**. Press **Back** to cancel.
+4. Try the button from another app. To undo the change, choose **Right → Activation button → Restore default**.
 
-~~~powershell
-python -m pip install -r scripts/requirements-key.txt
-python -B scripts/luma_key.py SERIAL
-~~~
+<img src="images/settings.png" width="480" alt="Activation button under GPT-Live in Luma settings">
 
-Enter the key only at the hidden prompt. The helper retrieves the device’s public key and sends an encrypted value. Luma stores the ciphertext in private preferences and keeps the private key in Android Keystore. Run the same command to replace the project key. Disable debugging when you finish. Someone with full control of the TV may be able to use the stored credentials.
-
-Open **Luma → Right → Mode → GPT-Live**. Press the microphone button, or open Luma and press **OK**. Speak immediately. Luma buffers up to 15 seconds of speech in RAM while connecting. You can interrupt a reply. After 15 seconds without speech or a spoken reply, Luma ends the conversation. Connection loss and service limits can also end a session.
+The shortcut replaces the selected button’s usual action while screen control is active. It applies to remotes sending the same Android key code. Luma saves the assignment without keeping a key history. Navigation, power, volume and typing keys cannot be assigned. If nothing is detected, try another button. Some remotes only supply microphone audio when you use their dedicated microphone button. A shortcut can open Luma even when the remote cannot supply audio.
 
 ## What leaves the TV
 

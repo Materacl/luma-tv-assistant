@@ -4,7 +4,7 @@
     ["Play some music for work.", "Playing your favorite jazz.",
       "Personal recommendations use GPT-Live and a profile."],
     ["Pause the video.", "Paused.",
-      "Playback controls work offline in compatible players."],
+      "GPT-Live can pause playback in players that accept Android media keys."],
     ["What’s on screen?", "A full moon over a mountain lake.",
       "Scene questions need GPT-Live and screenshots on request."]
   ];
