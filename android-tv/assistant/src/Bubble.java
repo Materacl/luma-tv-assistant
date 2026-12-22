@@ -13,6 +13,7 @@ import android.view.animation.DecelerateInterpolator;
 import android.widget.*;
 
 final class Bubble extends LinearLayout {
+    private final Palette colors=Luma.palette();
     private final TextView text;
     private final Orb orb;
     private String target="";
@@ -35,12 +36,12 @@ final class Bubble extends LinearLayout {
         setClipToPadding(false); setClipChildren(false);
         orb=new Orb(ctx); addView(orb,dp(76),dp(76));
         text=new TextView(ctx);
-        text.setTextColor(Color.WHITE); text.setTextSize(19);
+        text.setTextColor(colors.ink); text.setTextSize(19);
         text.setPadding(dp(17),dp(11),dp(17),dp(12)); text.setMaxLines(6);
         text.setIncludeFontPadding(false); text.setLineSpacing(dp(2),1);
         text.setTextDirection(View.TEXT_DIRECTION_LTR);text.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
         text.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        text.setBackground(LumaSheet.surface(ctx,Color.BLACK,15));
+        text.setBackground(LumaSheet.surface(ctx,colors.surface,15));
         LayoutParams lp=new LayoutParams(-2,-2);lp.leftMargin=dp(12);
         text.setMaxWidth(dp(345));addView(text,lp);
         text.setVisibility(GONE);
@@ -63,7 +64,7 @@ final class Bubble extends LinearLayout {
         SpannableStringBuilder lines=new SpannableStringBuilder();
         if(!question.isEmpty()){
             lines.append(tr(R.string.you)).append(question);
-            lines.setSpan(new ForegroundColorSpan(LumaSheet.BLUE),0,lines.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            lines.setSpan(new ForegroundColorSpan(colors.accent),0,lines.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             if(shown>0)lines.append("\n");
         }
         lines.append(target.substring(0,shown));

@@ -1,0 +1,82 @@
+name: Bug report
+description: Help reproduce a problem on your TV or in the desktop viewer.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue will be public. Use a made-up name and a short sample command.
+        Keep keys, account details, network addresses, raw logs, voice recordings and personal screen content out of the report.
+        For setup questions, see the [setup guide](https://github.com/Materacl/luma-tv-assistant/blob/main/docs/SETUP.md).
+  - type: input
+    id: version
+    attributes:
+      label: Luma version
+      description: Check Android app info or the name of the APK you installed.
+      placeholder: "1.7"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform and OS version
+      placeholder: "Android TV 14, Google TV 13 or Windows 11"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did this happen?
+      options:
+        - Installation or updates
+        - Remote or microphone
+        - Offline commands
+        - GPT-Live
+        - Screen control or player audio
+        - Profiles or memory
+        - Appearance or language
+        - Desktop viewer
+        - Website or documentation
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Luma language
+      options:
+        - English
+        - Russian
+        - Not applicable
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the player, relevant Luma settings and the buttons you pressed.
+      placeholder: |
+        1. Open Luma and press Right.
+        2. Choose Theme.
+        3. Select Light and press OK.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Include a short, redacted error message if one appeared.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before posting
+      options:
+        - label: I removed credentials, personal information and private media from this report.
+          required: true

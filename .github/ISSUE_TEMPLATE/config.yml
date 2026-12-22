@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Installation, remote and privacy guide
+    url: https://github.com/Materacl/luma-tv-assistant/blob/main/docs/SETUP.md
+    about: Check device requirements, permissions and voice setup before reporting a problem.

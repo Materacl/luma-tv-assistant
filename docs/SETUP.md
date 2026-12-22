@@ -5,7 +5,7 @@
 Download the ARM64 APK and `SHA256SUMS.txt` from the [latest release](https://github.com/Materacl/luma-tv-assistant/releases/latest). Compare the APK’s SHA-256 digest with the entry for that file. For example, on Windows use PowerShell.
 
 ~~~powershell
-Get-FileHash .\Luma-1.6.1-arm64-v8a.apk -Algorithm SHA256
+Get-FileHash .\Luma-1.7-arm64-v8a.apk -Algorithm SHA256
 ~~~
 
 Open the APK in a file manager on the TV. To install from a trusted computer instead, use [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools). Connect your TV and approve debugging on the device. Replace `SERIAL` below with the identifier in the first column of `adb devices`.
@@ -14,16 +14,22 @@ Open the APK in a file manager on the TV. To install from a trusted computer ins
 adb devices
 adb -s SERIAL shell getprop ro.build.version.sdk
 adb -s SERIAL shell getprop ro.product.cpu.abilist
-adb -s SERIAL install -r Luma-1.6.1-arm64-v8a.apk
+adb -s SERIAL install -r Luma-1.7-arm64-v8a.apk
 ~~~
 
 Check for SDK 33 or higher and `arm64-v8a` in the ABI list. Updates require the same signing certificate. If Android reports a signature mismatch, check the origin of both builds. Uninstalling erases local data, including enrolled profiles.
 
 ## Language
 
-Luma starts in English unless you have already selected Russian for this app. Open **Luma**, press **Right**, then select **Language**. Choose English or Russian with the arrow keys and press **OK**. The two options are listed in their native languages. To return to English from Russian, look for the globe icon just above the last row in settings.
+Luma starts in English unless you have already selected Russian for this app. Open **Luma**, press **Right**, then select **Language**. Choose English or Russian with the arrow keys and press **OK**. The two options are listed in their native languages. To return to English from Russian, look for the globe icon next to the language selector.
 
 The selection is saved for Luma on this TV. It applies to the interface, local speech model, enrollment prompts, text-to-speech and GPT-Live. Both offline speech models come with the APK. Local spoken feedback requires a matching offline voice installed in Android. For an unclear English pause or unmute command, Luma can check up to four seconds of the same audio again on the TV. The temporary buffer stays in memory and is cleared after the command. Existing profile names and memories remain in the language you used to create them. You can change languages without enrolling again.
+
+## Theme
+
+Open Luma and press **Right**. Choose **Theme** below **Language**, select **Dark** or **Light** with the arrow keys and press **OK**. The settings panel changes immediately. Luma remembers your choice on this TV and uses it for conversations, captions and profiles. The default is **Dark**. The TV’s own menus and other apps keep their current appearance.
+
+[Try both panel colors in the interactive preview](https://materacl.github.io/luma-tv-assistant/). Use the half-circle button below the sample scene. The preview does not contact the TV.
 
 ## Remote control
 

@@ -9,11 +9,18 @@ import java.util.Locale;
 
 /** One locale for the panel, background services, speech and Live sessions. */
 public final class Luma extends Application {
+    private static volatile Palette palette=Palette.DARK;
+    static Palette palette(){return palette;}
+    static void light(Context ctx,boolean enabled){
+        ctx.getSharedPreferences("voice",MODE_PRIVATE).edit().putBoolean("light",enabled).apply();
+        palette=enabled?Palette.LIGHT:Palette.DARK;
+    }
     private static volatile Context localized;
     private static final Locale RU=Locale.forLanguageTag("ru");
 
     @Override public void onCreate(){
         super.onCreate();
+        if(getSharedPreferences("voice",MODE_PRIVATE).getBoolean("light",false))palette=Palette.LIGHT;
         refresh();
     }
     @Override public void onConfigurationChanged(Configuration config){

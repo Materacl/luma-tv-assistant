@@ -366,4 +366,7 @@
     <string name="close_sentence">"»."</string>
     <string name="close_space">"». "</string>
     <string name="app_kinopoisk">"Кинопоиск"</string>
+    <string name="theme">"Тема"</string>
+    <string name="dark">"Тёмная"</string>
+    <string name="light">"Светлая"</string>
 </resources>

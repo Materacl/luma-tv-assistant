@@ -43,13 +43,14 @@ def inspect(apk):
                              'assets/ru-vocab.txt', 'assets/semantic-notices.txt', 'assets/ort-third-party.txt',
                              'res/raw/live.json', 'res/raw/live_ru.json', 'res/xml/locales.xml', 'res/xml/remote.xml', 'res/drawable/icon.xml',
                              'res/drawable/banner.xml'} or
+                    re.fullmatch(r'res/drawable/\$(?:banner|icon)__[0-3]\.xml', name) or
                     re.fullmatch(r'lib/arm64-v8a/lib(?:vosk|jnidispatch|onnxruntime|onnxruntime4j_jni)\.so', name),
                     f'Unexpected entry in APK: {name}')
             data = z.read(name)
             if name.endswith(('.xml', '.dex', '.json', '.arsc')):
                 require(not SECRETS.search(data.replace(b'\0', b'')), f'Potential credential in {name}')
             contents[name] = hashlib.sha256(data).hexdigest()
-        require(len(contents) == 20, 'Incomplete APK')
+        require(len(contents) == 28, 'Incomplete APK')
         for name in ('res/raw/live.json', 'res/raw/live_ru.json'):
             require(z.read(name) == (APP / name).read_bytes(), f'Live config differs: {name}')
     return contents

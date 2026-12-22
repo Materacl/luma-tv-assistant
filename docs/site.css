@@ -1,0 +1,160 @@
+/* Hallmark · macrostructure: Split Studio · tone: atmospheric · anchor hue: sky blue
+ * Midnight · H2, N1, Ft2 · Android TV owners can try the panel and get the APK.
+ * Pre-emit critique: P5 H5 E4 S5 R5 V4 */
+* { box-sizing: border-box }
+body {
+  margin: 0 auto;
+  padding-inline: var(--space-edge);
+  max-width: 1576px;
+  background: var(--color-base);
+  color: var(--color-text);
+  font: 400 var(--text-body)/1.6 var(--font-copy);
+  -webkit-font-smoothing: antialiased;
+}
+[hidden] { display: none !important }
+:focus-visible { outline: 3px solid var(--color-ring); outline-offset: 4px }
+::selection { color: var(--color-base); background: var(--color-link) }
+a { color: var(--color-link); text-underline-offset: .24em; text-decoration-thickness: 1px }
+a:hover { color: var(--color-text) }
+p, h1, h2, h3, figure, ol { margin: 0 }
+p { color: var(--color-copy) }
+header, footer, nav, .brand, .download, .controls, .tools, [role=group] {
+  display: flex;
+  align-items: center;
+}
+header, .controls { justify-content: space-between }
+header { padding-block: var(--space-lg) }
+header a, footer a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--color-copy);
+  text-decoration: none;
+}
+nav { gap: clamp(16px, 3vw, 44px); font-weight: 500; font-size: 1rem }
+.brand { font: 650 1.65rem/1 var(--font-display); color: var(--color-text); letter-spacing: -.05em }
+.brand img { width: 36px; height: 36px }
+section {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: clamp(32px, 5vw, 96px);
+  padding-block: var(--space-block);
+}
+section + section { border-top: var(--rule-thin) }
+.intro { align-items: center; padding-top: clamp(36px, 4.5vw, 84px) }
+h1, h2 { font-family: var(--font-display); line-height: .98; font-weight: 600; letter-spacing: -.047em; word-spacing: .03em; text-wrap: balance }
+h1 { font-size: clamp(4.5rem, 7.3vw, 7.75rem) }
+h2 { font-size: clamp(2.5rem, 4.45vw, 4.4rem); line-height: 1.05; letter-spacing: -.045em }
+h3 { font: 600 clamp(1.25rem, 1.7vw, 1.6rem)/1.2 var(--font-display); letter-spacing: -.025em }
+.lead > p:first-of-type { margin: var(--space-lg) 0 var(--space-xl); max-width: 37ch; font-size: var(--text-lead); line-height: 1.5 }
+.download {
+  display: inline-flex;
+  gap: .65em;
+  padding: .83em 1.36em;
+  border-radius: var(--radius-button);
+  font-size: 1.035rem;
+  font-weight: 650;
+  text-decoration: none;
+  color: var(--color-base);
+  background: var(--color-link);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.download:hover { color: var(--color-base); background: var(--color-ring) }
+.download:active, button:active { transform: scale(.975) }
+.target, figcaption, footer { font-size: var(--text-small); color: var(--color-muted) }
+.target { margin-top: var(--space-md) }
+figure { min-width: 0 }
+.stage {
+  container-type: inline-size;
+  background: var(--color-night) url("images/night.svg") center/cover no-repeat;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-stage);
+  overflow: hidden;
+  position: relative;
+}
+.conversation {
+  position: absolute;
+  bottom: 8%;
+  left: 5%;
+  display: flex;
+  align-items: center;
+  gap: 1.9cqw;
+  width: 90%;
+  font: 400 3.42cqw/1.26 var(--font-demo);
+}
+canvas { display: block; width: 13.6cqw; flex-shrink: 0; border-radius: 50% }
+canvas:not([data-ready]) { background: linear-gradient(var(--color-disc) 25%, var(--color-mist) 76%) }
+.speech {
+  color: var(--color-reply);
+  background: var(--color-surface);
+  border-radius: 2.7cqw;
+  padding: 2cqw 3cqw;
+  max-width: 74cqw;
+}
+.speech span { color: var(--color-you) }
+.speech strong { display: block; font-weight: 400 }
+.speech:has(span:empty) { visibility: hidden }
+.light { --color-surface: var(--color-paper); --color-you: var(--color-blue); --color-reply: var(--color-ink) }
+.controls { margin-top: var(--space-md); gap: var(--space-xs) }
+[role=group], .tools { gap: var(--space-xs) }
+button {
+  background: none;
+  color: var(--color-copy);
+  border-radius: var(--radius-button);
+  font: 500 .96rem var(--font-copy);
+  padding-inline: clamp(12px, 1.3vw, 20px);
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.tools button { padding: 0 }
+button:hover { color: var(--color-text); background: var(--color-key) }
+button[aria-pressed=true] { color: var(--color-link); background: var(--color-key) }
+figcaption { margin-top: 12px; min-height: 3.2em; text-wrap: pretty }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+ol { list-style: decimal-leading-zero; padding-left: 2.5em }
+li { padding-left: var(--space-md) }
+li::marker { color: var(--color-link); font-variant-numeric: tabular-nums }
+li + li { margin-top: var(--space-xl) }
+li p { margin-top: var(--space-sm); max-width: 56ch }
+kbd { font: 600 .87em var(--font-copy); color: var(--color-text); padding: 1px 6px; border: var(--rule-thin); border-radius: 5px }
+.privacy > div { max-width: 58ch }
+.privacy p { margin-bottom: var(--space-md) }
+footer { border-top: var(--rule-thin); flex-wrap: wrap; gap: var(--space-sm) var(--space-lg); padding-block: var(--space-lg) }
+footer a:first-child { margin-right: auto }
+@media (max-width: 900px) {
+  body { max-width: 804px }
+  section { grid-template-columns: 1fr; gap: var(--space-xl) }
+  header { padding-block: var(--space-md) }
+  h1 { font-size: clamp(3.2rem, 10.6vw, 5.2rem) }
+  h1 br, h2 br { display: none }
+  .lead > p:first-of-type { max-width: 56ch; margin-block: var(--space-md) var(--space-lg) }
+  .target { margin-top: 12px }
+  .intro { padding-block: var(--space-xl) var(--space-2xl) }
+  .conversation { font-size: 3.82cqw }
+}
+@media (max-width: 520px) {
+  nav { font-size: .925rem }
+  .brand { font-size: 1.38rem; gap: 6px }
+  .brand img { width: 30px; height: 30px }
+  .target, figcaption, footer { font-size: .84rem; text-wrap: balance }
+  button { font-size: .875rem; padding-inline: 9px }
+  .conversation { font-size: 4.18cqw }
+  .stage { aspect-ratio: 1.46 }
+  footer a:first-child { width: 100% }
+  li { padding-left: var(--space-xs) }
+}
+@media (max-width: 380px) {
+  h1 br, h2 br { display: inline }
+  [role=group], .tools { gap: 0 }
+  button { padding-inline: 6px; font-size: .8rem }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important }
+  button:active, .download:active { transform: none }
+}

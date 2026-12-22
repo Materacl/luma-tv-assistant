@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Talk to Luma on Android TV and Google TV. Try the interactive preview, download the ARM64 APK and set up your remote.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Luma — Voice assistant for Android TV</title>
+  <link rel="icon" href="images/luma.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="demo.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><img src="images/luma.svg" alt="" width="40" height="40">Luma</a>
+    <nav aria-label="Main">
+      <a href="#setup">Setup</a>
+      <a href="https://github.com/Materacl/luma-tv-assistant">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="headline">
+      <div class="lead">
+        <h1 id="headline">Talk to <br>your TV.</h1>
+        <p>Press the mic button on your remote. Ask Luma to pause a movie, find a concert or tell you what’s happening on screen.</p>
+        <a class="download" href="https://github.com/Materacl/luma-tv-assistant/releases/latest"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download APK</a>
+        <p class="target">Android TV or Google TV · Android 13+ · ARM64</p>
+      </div>
+      <figure aria-label="Interactive preview of Luma">
+        <div class="stage">
+          <div class="conversation" aria-hidden="true">
+            <canvas width="144" height="144"></canvas>
+            <div class="speech"><span>You · Play some music for work.</span><strong>Playing your favorite jazz.</strong></div>
+          </div>
+        </div>
+        <div class="controls" hidden>
+          <div role="group" aria-label="Sample conversation">
+            <button type="button" aria-pressed="true" data-sample="0">Music</button>
+            <button type="button" aria-pressed="false" data-sample="1">Playback</button>
+            <button type="button" aria-pressed="false" data-sample="2">Scene</button>
+          </div>
+          <div class="tools">
+            <button id="theme" type="button" aria-label="Light panel" aria-pressed="false" title="Switch to the light panel">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
+            </button>
+            <button id="replay" type="button" aria-label="Replay conversation" title="Replay conversation">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 1 7"/></svg>
+            </button>
+          </div>
+        </div>
+        <figcaption>
+          <span class="sr" role="status">You ask for music for work. Luma plays your favorite jazz.</span>
+          Scripted preview. Your microphone stays off.
+          <span id="detail">Personal recommendations use GPT-Live and a profile.</span>
+        </figcaption>
+      </figure>
+    </section>
+    <section id="setup" aria-labelledby="start">
+      <h2 id="start">Your first <br>conversation</h2>
+      <ol>
+        <li><h3>Install Luma</h3><p>Choose the ARM64 APK from the <a href="https://github.com/Materacl/luma-tv-assistant/releases/latest">latest release</a>. <a href="https://github.com/Materacl/luma-tv-assistant/blob/main/docs/SETUP.md#installation">Check the file</a> and open it on your TV.</p></li>
+        <li><h3>Ask “What time is it?”</h3><p>Open Luma, press <kbd>OK</kbd> and allow microphone access. Time, volume and playback commands work offline.</p></li>
+        <li><h3>Make it yours</h3><p>Press <kbd>→</kbd> for settings. Choose a light or dark panel and English or Russian. For conversations and screen questions, <a href="https://github.com/Materacl/luma-tv-assistant/blob/main/docs/SETUP.md#gpt-live">set up GPT-Live</a> with your own OpenAI API key. Usage may incur charges.</p></li>
+      </ol>
+    </section>
+    <section class="privacy" aria-labelledby="permissions">
+      <h2 id="permissions">What leaves <br>the TV?</h2>
+      <div>
+        <p>GPT-Live sends your voice and selected context to OpenAI. Screenshots and player audio start off. Screenshots need Android 14 or later and a compatible player.</p>
+        <a href="https://github.com/Materacl/luma-tv-assistant/blob/main/docs/SETUP.md#what-leaves-the-tv">Review permissions and data sharing <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <a href="https://github.com/Materacl/luma-tv-assistant/blob/main/LICENSE">Luma · MIT license</a>
+    <a href="https://github.com/Materacl/luma-tv-assistant/issues/new?template=bug_report.yml">Report a bug</a>
+    <a href="https://github.com/Materacl/luma-tv-assistant/issues/new?template=feature_request.yml">Suggest a feature</a>
+  </footer>
+</body>
+</html>

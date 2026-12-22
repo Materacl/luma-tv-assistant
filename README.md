@@ -1,6 +1,15 @@
 # Luma · Voice assistant for Android TV
 
-![Luma conversation. You ask for music to work to, and Luma picks your favorite jazz.](docs/images/conversation.png)
+<a href="https://materacl.github.io/luma-tv-assistant/">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/conversation.png">
+    <img width="840" src="docs/images/conversation.gif" alt="Luma displays a request for work music and replies that it is playing your favorite jazz. Open the interactive preview.">
+  </picture>
+</a>
+
+[Try the interactive preview](https://materacl.github.io/luma-tv-assistant/) · [Still image](docs/images/conversation.png)
+
+*The examples use scripted conversations and fictional profiles. The preview runs in your browser with the microphone off.*
 
 Press the microphone button on your remote to talk to Luma. You can pause a movie, find a video, ask about a scene or pick up a conversation from yesterday. Luma shows your words and its reply over the player. You can interrupt at any time.
 
@@ -17,12 +26,14 @@ Luma runs on **Android TV and Google TV with Android 13 or later and 64-bit ARM*
 
 **English is the default.** To switch to Russian, open **Luma → Right → Language → Russian**. The language picker shows each language in its own spelling. The choice applies to menus, speech recognition and replies without changing the TV language.
 
+**Dark is the default theme.** Choose **Right → Theme → Light** for a pale panel with dark text and a blue focus highlight. The same choice applies to captions, settings and profiles.
+
 <p align="center">
-  <a href="docs/images/settings.png"><img src="docs/images/settings.png" width="49%" alt="Luma settings with Luma profiles highlighted and Language set to English"></a>
+  <a href="docs/images/settings.png"><img src="docs/images/settings.png" width="49%" alt="Light settings panel with Theme selected"></a>
   <a href="docs/images/profiles.png"><img src="docs/images/profiles.png" width="49%" alt="Luma profiles with Create profile, Voice recognition and Choose by name"></a>
 </p>
 
-*Settings and profiles with sample names. Select an image to enlarge it.*
+*Preview of light settings and dark profiles. Select an image to enlarge it.*
 
 ## What you can ask
 
@@ -51,5 +62,9 @@ Screenshots and player audio start off. Android’s accessibility service can re
 - [Optional desktop viewer and Windows microphone](docs/DESKTOP.md)
 - [Tests, builds, signing and release verification](docs/BUILD.md)
 - [Android source](android-tv/assistant/src) and [tests](android-tv/assistant/tests)
+
+## Feedback
+
+[Report a bug](https://github.com/Materacl/luma-tv-assistant/issues/new?template=bug_report.yml) or [suggest a feature](https://github.com/Materacl/luma-tv-assistant/issues/new?template=feature_request.yml). Issues are public. Use example names and keep API keys, personal screen content and recordings out of reports.
 
 Luma is released under the [MIT license](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for included libraries and models.

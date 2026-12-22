@@ -20,6 +20,8 @@ public final class Panel extends Activity {
     private Bubble bubble;
     private LumaSheet sheet;
     private boolean profilesOpen;
+    private static final int LANGUAGE=6, THEME=7, FORGET=8;
+    private int restoreRow=LANGUAGE;
     private TextToSpeech tts;
     private boolean voiceOK, asking, talking, startWhenVisible;
     private long lastAssist=-1000;
@@ -39,6 +41,18 @@ public final class Panel extends Activity {
         super.onCreate(saved);
         prefs=getSharedPreferences("voice",MODE_PRIVATE);
         prefs.edit().remove("token").apply();
+        bindViews();
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,()->{if(sheet.isShown())sheet.back();else finish();});
+        tts=new TextToSpeech(this,status->{
+            if(status!=TextToSpeech.SUCCESS||tts==null)return;
+            if(tts.setLanguage(Luma.locale())>=0 && tts.getVoice()!=null)
+                voiceOK=!tts.getVoice().isNetworkConnectionRequired();
+        });
+        if(saved!=null&&saved.getBoolean("settings"))options(saved.getInt("row",LANGUAGE));
+        else if(saved!=null)idle();
+        else opened(getIntent());
+    }
+    private void bindViews(){
         FrameLayout root=new FrameLayout(this);
         bubble=new Bubble(this);
         FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(Math.min(dp(444),getResources().getDisplayMetrics().widthPixels-dp(64)),
@@ -46,18 +60,10 @@ public final class Panel extends Activity {
         lp.leftMargin=dp(32);lp.bottomMargin=dp(30);
         root.addView(bubble,lp);
         sheet=new LumaSheet(this);root.addView(sheet,-1,-1);setContentView(root);
-        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,()->{if(sheet.isShown())sheet.back();else finish();});
-        tts=new TextToSpeech(this,status->{
-            if(status!=TextToSpeech.SUCCESS||tts==null)return;
-            if(tts.setLanguage(Luma.locale())>=0 && tts.getVoice()!=null)
-                voiceOK=!tts.getVoice().isNetworkConnectionRequired();
-        });
-        if(saved!=null&&saved.getBoolean("settings"))options(6);
-        else if(saved!=null)idle();
-        else opened(getIntent());
     }
     @Override protected void onSaveInstanceState(Bundle state){
         state.putBoolean("settings",sheet.isShown());
+        state.putInt("row",restoreRow);
         super.onSaveInstanceState(state);
     }
     private boolean remote(Intent i){
@@ -131,10 +137,26 @@ public final class Panel extends Activity {
         sheet.link("memory",tr(R.string.memory),prefs.getBoolean("memory",true)?tr(R.string.on):tr(R.string.off),this::memoryOptions);
         sheet.divider();
         sheet.link("language",tr(R.string.language),Luma.language(),this::languageOptions);
+        sheet.link("theme",tr(R.string.theme),tr(Luma.palette().light?R.string.light:R.string.dark),this::themeOptions);
         sheet.danger(tr(R.string.forget),this::forget);
     }
+    private void themeOptions(){
+        boolean light=Luma.palette().light;
+        sheet.page(tr(R.string.settings),tr(R.string.theme),"",()->options(THEME));
+        sheet.focus(light?1:0);
+        sheet.choice(tr(R.string.dark),!light,()->changeTheme(false));
+        sheet.choice(tr(R.string.light),light,()->changeTheme(true));
+    }
+    private void changeTheme(boolean light){
+        if(light==Luma.palette().light){options(THEME);return;}
+        restoreRow=THEME;
+        Luma.light(this,light);
+        bindViews();
+        options(THEME);
+    }
     private void languageOptions(){
-        sheet.page(tr(R.string.settings),tr(R.string.language),tr(R.string.language_hint),()->options(6));
+        restoreRow=LANGUAGE;
+        sheet.page(tr(R.string.settings),tr(R.string.language),tr(R.string.language_hint),()->options(LANGUAGE));
         sheet.focus(Luma.russian()?1:0);
         sheet.choice("English",!Luma.russian(),()->changeLanguage(false));
         sheet.choice("Русский",Luma.russian(),()->changeLanguage(true));
@@ -144,7 +166,7 @@ public final class Panel extends Activity {
             Luma.select(this,russian);
             if(tts!=null)voiceOK=tts.setLanguage(Luma.locale())>=0&&tts.getVoice()!=null&&!tts.getVoice().isNetworkConnectionRequired();
         }
-        options(6);
+        options(LANGUAGE);
     }
     private void modes(){
         sheet.page(tr(R.string.settings),tr(R.string.mode),
@@ -168,8 +190,8 @@ public final class Panel extends Activity {
     }
     private void forget(){
         sheet.page(tr(R.string.settings),tr(R.string.confirm_forget),
-            tr(R.string.forget_note),()->options(7));
-        sheet.action(tr(R.string.cancel),()->options(7));
+            tr(R.string.forget_note),()->options(FORGET));
+        sheet.action(tr(R.string.cancel),()->options(FORGET));
         sheet.danger(tr(R.string.delete_data),()->{
             PlayerCapture.end();DeviceKey.forget(prefs);
             boolean ok=Memory.clear(this);ok&=VoiceProfiles.erase(this);

@@ -1,0 +1,28 @@
+name: Feature request
+description: Describe something you want to do with Luma.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Anyone can read this request. Leave out personal data, API keys, recordings and private screenshots.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to do?
+      description: Describe a task or a problem you run into today.
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: How should Luma respond?
+      description: Give an example using a fictional profile, a spoken request or a remote button.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What have you tried so far?
+      description: Mention any workaround and what it leaves out.

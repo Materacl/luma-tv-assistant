@@ -15,8 +15,7 @@ import android.widget.*;
 
 /** All Luma-owned surfaces share the assistant's anchor, animated orb and text palette. */
 final class LumaSheet extends FrameLayout {
-    static final int BLUE=0xffaacaff;
-    private static final int WHITE=0xfff9faff, MUTED=0xffbbc3d2, FOCUS=0xffdce9ff, INK=0xff0a1934, RED=0xffffa7a5;
+    private final Palette colors=Luma.palette();
     private static final Typeface MEDIUM=Typeface.create("sans-serif-medium",Typeface.NORMAL);
     private final Bubble.Orb orb;
     private final ScrollView window;
@@ -45,8 +44,8 @@ final class LumaSheet extends FrameLayout {
         window.setDescendantFocusability(FOCUS_AFTER_DESCENDANTS);
         window.setVerticalScrollBarEnabled(false);
         window.setOverScrollMode(OVER_SCROLL_NEVER);
-        GradientDrawable bg=surface(ctx,Color.BLACK,18);
-        bg.setStroke(dp(1),0x38ffffff);
+        GradientDrawable bg=surface(ctx,colors.surface,18);
+        bg.setStroke(dp(1),colors.stroke);
         window.setBackground(bg);window.setClipToOutline(true);
         LayoutParams lp=new LayoutParams(Math.min(dp(422),getResources().getDisplayMetrics().widthPixels-dp(152)),
             -2,Gravity.START|Gravity.BOTTOM);
@@ -70,14 +69,14 @@ final class LumaSheet extends FrameLayout {
         setVisibility(VISIBLE);
         stack.removeAllViews();window.scrollTo(0,0);
         if(!section.isEmpty()){
-            TextView path=text(section,14,BLUE);
+            TextView path=text(section,14,colors.accent);
             path.setTypeface(MEDIUM);path.setPadding(dp(12),dp(2),dp(12),dp(5));
             stack.addView(path,-1,-2);
         }
-        title=text(heading,22,WHITE);title.setTypeface(MEDIUM);
+        title=text(heading,22,colors.ink);title.setTypeface(MEDIUM);
         title.setPadding(dp(12),dp(2),dp(12),dp(12));title.setAccessibilityHeading(true);
         stack.addView(title,-1,-2);
-        body=text(message,16,MUTED);body.setPadding(dp(12),0,dp(12),dp(14));
+        body=text(message,16,colors.muted);body.setPadding(dp(12),0,dp(12),dp(14));
         body.setVisibility(message.isEmpty()?GONE:VISIBLE);
         stack.addView(body,-1,-2);
         stack.animate().cancel();stack.setAlpha(.2f);stack.setTranslationX(-dp(8));
@@ -90,31 +89,34 @@ final class LumaSheet extends FrameLayout {
     void message(String value){title.setText(value);}
     void power(float value){orb.power=value;}
     void divider(){
-        View line=new View(getContext());line.setBackgroundColor(0x30ffffff);
+        View line=new View(getContext());line.setBackgroundColor(colors.stroke);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(1));
         p.setMargins(dp(12),dp(6),dp(12),dp(6));stack.addView(line,p);
     }
     void note(String phrase){
-        TextView t=text(phrase,19,WHITE);
+        TextView t=text(phrase,19,colors.ink);
         t.setPadding(dp(12),0,dp(12),dp(15));stack.addView(t,-1,-2);
     }
     void error(EditText input,String message){
-        body.setText(message);body.setTextColor(RED);body.setVisibility(VISIBLE);
+        body.setText(message);body.setTextColor(colors.danger);body.setVisibility(VISIBLE);
         body.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         input.requestFocus();
     }
     EditText field(String hint,String value){
         EditText t=new EditText(getContext());
-        t.setHint(hint);t.setHintTextColor(0xff9caac2);t.setTextSize(18);t.setTextColor(WHITE);
+        t.setHint(hint);t.setHintTextColor(colors.muted);t.setTextSize(18);t.setTextColor(colors.ink);
+        t.setHighlightColor(colors.stroke);
+        GradientDrawable cursor=surface(getContext(),colors.accent,1);
+        cursor.setSize(dp(2),dp(22));t.setTextCursorDrawable(cursor);
         t.setSingleLine(true);t.setFilters(new InputFilter[]{new InputFilter.LengthFilter(56)});
         t.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         t.setImeOptions(EditorInfo.IME_ACTION_DONE|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         t.setText(value);t.setSelection(t.length());
         t.setPadding(dp(14),dp(10),dp(14),dp(10));
-        t.setBackground(surface(getContext(),0xff191d25,12));
+        t.setBackground(surface(getContext(),colors.field,12));
         t.setOnFocusChangeListener((v,on)->{
-            GradientDrawable bg=surface(getContext(),0xff191d25,12);
-            if(on)bg.setStroke(dp(2),BLUE);
+            GradientDrawable bg=surface(getContext(),colors.field,12);
+            if(on)bg.setStroke(dp(2),colors.accent);
             v.setBackground(bg);
         });
         t.setOnEditorActionListener((v,action,event)->{
@@ -126,8 +128,8 @@ final class LumaSheet extends FrameLayout {
     }
     ProgressBar progress(){
         ProgressBar bar=new ProgressBar(getContext(),null,android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(7000);bar.setProgressTintList(ColorStateList.valueOf(BLUE));
-        bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xff30384a));
+        bar.setMax(7000);bar.setProgressTintList(ColorStateList.valueOf(colors.accent));
+        bar.setProgressBackgroundTintList(ColorStateList.valueOf(colors.stroke));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(9));
         lp.setMargins(dp(12),0,dp(12),dp(12));stack.addView(bar,lp);return bar;
     }
@@ -147,9 +149,9 @@ final class LumaSheet extends FrameLayout {
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(21),dp(21));
             p.rightMargin=dp(13);line.addView(mark,p);
         }
-        TextView name=text(label,17,WHITE);
+        TextView name=text(label,17,colors.ink);
         line.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-        TextView state=text(value,15,BLUE);
+        TextView state=text(value,15,colors.accent);
         if(!value.isEmpty()){state.setPadding(dp(8),0,0,0);line.addView(state,-2,-2);}
         Glyph arrow=new Glyph(getContext(),"arrow");
         if(more){
@@ -157,10 +159,10 @@ final class LumaSheet extends FrameLayout {
             p.leftMargin=dp(5);line.addView(arrow,p);
         }
         OnFocusChangeListener highlight=(v,on)->{
-            int fg=on?INK:danger?RED:WHITE;
-            line.setBackground(surface(getContext(),on?FOCUS:Color.TRANSPARENT,12));
-            name.setTextColor(fg);state.setTextColor(on?0xff30476b:BLUE);
-            mark.tint(on?INK:danger?RED:BLUE);arrow.tint(on?INK:0xff9da9bd);
+            int fg=on?colors.focusedText:danger?colors.danger:colors.ink;
+            line.setBackground(surface(getContext(),on?colors.focus:Color.TRANSPARENT,12));
+            name.setTextColor(fg);state.setTextColor(on?colors.focusedValue:colors.accent);
+            mark.tint(on?colors.focusedText:danger?colors.danger:colors.accent);arrow.tint(on?colors.focusedText:colors.muted);
         };
         line.setOnFocusChangeListener(highlight);highlight.onFocusChange(line,false);
         line.setOnClickListener(v->op.run());
@@ -193,6 +195,9 @@ final class LumaSheet extends FrameLayout {
                     for(int i=0;i<5;i++){int h=2+3*(2-Math.abs(2-i));c.drawLine(4+i*4,12-h,4+i*4,12+h,p);}break;
                 case "user":
                     c.drawCircle(12,7,4,p);c.drawArc(4,14,20,27,180,180,false,p);break;
+                case "theme":
+                    c.drawCircle(12,12,9,p);
+                    p.setStyle(Paint.Style.FILL);c.drawArc(3,3,21,21,90,180,true,p);p.setStyle(Paint.Style.STROKE);break;
                 case "language":
                     c.drawCircle(12,12,9,p);c.drawOval(8,3,16,21,p);
                     c.drawLine(3,12,21,12,p);break;
