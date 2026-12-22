@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="{{lang}}">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Luma · Android TV</title>
@@ -68,39 +68,39 @@ footer button,footer select{padding:9px 11px}
 @media(prefers-reduced-motion:reduce){.orb:after{animation:none!important}}
 </style>
 <main>
-<header><h1>Luma · Android TV</h1><span id="state" aria-live="off">Получаю изображение…</span></header>
-<section id="screen"><img id="shot" alt="Экран Android TV"><div id="note"></div></section>
+<header><h1>Luma · Android TV</h1><span id="state" aria-live="off">{{loading}}</span></header>
+<section id="screen"><img id="shot" alt="{{screen}}"><div id="note"></div></section>
 <footer>
 <div class="group">
-<button id="pause">Остановить показ</button>
-<select id="rate" title="Обновление" aria-label="Обновление">
-<option value="1000">Каждую секунду</option>
-<option value="3000">Раз в 3 секунды</option>
-<option value="10000">Раз в 10 секунд</option>
+<button id="pause">{{stop_view}}</button>
+<select id="rate" title="{{refresh}}" aria-label="{{refresh}}">
+<option value="1000">{{second}}</option>
+<option value="3000">{{three}}</option>
+<option value="10000">{{ten}}</option>
 </select>
-<select id="size" title="Разрешение" aria-label="Разрешение">
+<select id="size" title="{{resolution}}" aria-label="{{resolution}}">
 <option value="frame">960 × 540</option><option value="detail" selected>1280 × 720</option>
 </select></div>
 <div class="group audioControls" id="soundBar" hidden>
-<button id="sound" aria-pressed="false" title="Звук с устройства">
+<button id="sound" aria-pressed="false" title="{{device_audio}}">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg>
-<span id="soundText">Звук ТВ</span></button>
-<input type="range" min="0" max="100" value="60" aria-label="Громкость ТВ на компьютере" id="volume">
+<span id="soundText">{{sound}}</span></button>
+<input type="range" min="0" max="100" value="60" aria-label="{{volume}}" id="volume">
 </div>
-<button id="zoom">Во весь экран</button>
+<button id="zoom">{{fullscreen}}</button>
 </footer>
 <p id="audioError" role="status"></p>
 <div id="luma" hidden>
 <div class="orb" aria-hidden="true"></div>
-<div class="identity"><b>Luma</b><span id="liveStatus" role="status">Микрофон выключен</span><div id="meter" aria-hidden="true"><i></i></div></div>
-<select id="mic" aria-label="Микрофон компьютера" title="Микрофон компьютера"></select>
+<div class="identity"><b>Luma</b><span id="liveStatus" role="status">{{mic_off}}</span><div id="meter" aria-hidden="true"><i></i></div></div>
+<select id="mic" aria-label="{{mic}}" title="{{mic}}"></select>
 <button id="talk" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">
 <g class="mic"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 7v3m-3 0h6"/></g>
 <rect class="stop" x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>
-<span id="talkText">Говорить с Luma</span></button>
+<span id="talkText">{{talk}}</span></button>
 <div id="words" dir="auto"></div>
 </div>
-<p id="summary">Скрытие вкладки приостанавливает показ. Изображение не записывается.</p>
+<p id="summary">{{hide}}</p>
 </main>
 <script>
 const el=id=>document.getElementById(id);
@@ -128,15 +128,15 @@ async function refresh(){
     const old=url;
     el("shot").src=url=next.src;
     if(old)URL.revokeObjectURL(old);
-    last=new Date().toLocaleTimeString("ru-RU");
-    el("state").textContent="● Кадр в "+last;
+    last=new Date().toLocaleTimeString(document.documentElement.lang);
+    el("state").textContent="● {{frame}}"+last;
     el("state").removeAttribute("data-warn");
     el("note").textContent="";
   }catch{
     if(ticket!==version)return;
-    el("state").textContent="Нет связи с Android TV";
+    el("state").textContent="{{lost}}";
     el("state").setAttribute("data-warn","");
-    el("note").textContent=(last?"Последний кадр в "+last+". ":"")+"Повторяю подключение…";
+    el("note").textContent=(last?"{{last}}"+last+". ":"")+"{{retry}}";
     delay=6000;
   }finally{
     busy=false;
@@ -146,12 +146,12 @@ async function refresh(){
 function show(){
   ++version;clearTimeout(timer);
   if(!active||document.hidden){
-    clearFrame();last="";el("note").textContent="";el("state").textContent="Показ остановлен";return
+    clearFrame();last="";el("note").textContent="";el("state").textContent="{{stopped}}";return
   }
   refresh()
 }
 el("rate").onchange=el("size").onchange=show;
-el("pause").onclick=()=>{active=!active;el("pause").textContent=active?"Остановить показ":"Продолжить показ";show()};
+el("pause").onclick=()=>{active=!active;el("pause").textContent=active?"{{stop_view}}":"{{start_view}}";show()};
 el("zoom").onclick=()=>el("screen").requestFullscreen();
 document.addEventListener("visibilitychange",show);
 show();

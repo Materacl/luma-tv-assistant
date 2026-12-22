@@ -7,8 +7,8 @@ import java.util.regex.Pattern;
 final class RecallSearch {
     static final int DIM=312,MAX_HITS=5,MAX_CHARS=420;
     private static final Pattern SIMPLE=Pattern.compile("^(?:(?:лума|luma|пожалуйста|please) )*(?:(?:сколько будет|вычисли|посчитай|столица|какая столица|кто такой|в каком году|какая погода|переведи|what is the capital|calculate).*|"+
-        "пауза|стоп|поставь на паузу(?: видео)?|продолжай|громче|тише|сделай (?:громче|тише)|включи звук|выключи звук|назад|домой|влево|вправо|вверх|вниз|привет|спасибо|да|нет|ок|pause|stop|thanks|hello)");
-    private static final Pattern FOLLOW=Pattern.compile("(?:^| )(?:еще|похож[а-я]*|в прошлый раз|раньше искали|прошл[а-я]* (?:тема|поиск|запрос|разговор)|продолжим|на чем остановились|то же самое|из прошл[а-я]*|то что мы|мы искали|обсуждали|такое же|такой же|то же|предыдущ[а-я]*|опять|another|similar|last time|more like|what we discussed)(?: |$)");
+        "пауза|стоп|поставь на паузу(?: видео)?|продолжай|громче|тише|сделай (?:громче|тише)|включи звук|выключи звук|назад|домой|влево|вправо|вверх|вниз|привет|спасибо|да|нет|ок|pause(?: the video)?|stop|thanks|hello|resume|mute|unmute|volume up|volume down|go home|go back|yes|no|ok)");
+    private static final Pattern FOLLOW=Pattern.compile("(?:^| )(?:еще|похож[а-я]*|в прошлый раз|раньше искали|прошл[а-я]* (?:тема|поиск|запрос|разговор)|продолжим|на чем остановились|то же самое|из прошл[а-я]*|то что мы|мы искали|обсуждали|такое же|такой же|то же|предыдущ[а-я]*|опять|another|similar|last time|more like|what we discussed|where were we|what did we search for|last conversation|what did we discuss)(?: |$)");
     private static final Pattern GENERIC=Pattern.compile("(?:^| )(?:посовет[а-я]*|порекоменду[а-я]*|подбери|мо[ие]м? вкус[а-я]*|что мне понравится|как мне нравится|recommend|suggest|my tastes)(?: |$)");
     private static final Pattern NEG=Pattern.compile("(?:^| )(?:не|без|ненавижу|избегаю|никогда|раздражает|терпеть|not|don t|hate|without|dislike)(?: |$)");
     private static final Set<String> FILLER=Set.of("лума","можешь","еще","сегодня","вечером","пожалуй","какой","какая","какие","какое","почему","где","есть","сейчас","предпочитаю","хочу","обычно","больше","мой","мне","под","подбери","тебя","очень","самый","что","посмотреть","послушать","really","would","which","based","recommend","give","idea","enjoy","tastes","personal","with");
@@ -20,7 +20,7 @@ final class RecallSearch {
     static boolean browse(String phrase){
         String q=Recall.norm(phrase);
         return !Preferences.privateTurn(phrase)&&(People.memoryQuestion(phrase)||
-            q.matches(".*(?:помнишь|вспомни|мои вкусы|что я люблю|что ты запомнила|список предпочтений|в памяти|мою память|что мы искали|мы обсуждали|what do i like|what do you know about me|remember about me|my preferences).*"));
+            q.matches(".*(?:помнишь|вспомни|мои вкусы|что я люблю|что ты запомнила|список предпочтений|в памяти|мою память|что мы искали|мы обсуждали|what do i like|what do you know about me|remember about me|my preferences|what did we search for|what did we discuss|list my memories).*"));
     }
     static byte[] compress(float[] v){
         if(v.length!=DIM)throw new IllegalArgumentException();

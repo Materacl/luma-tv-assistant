@@ -4,5 +4,5 @@
 *.jpg binary
 
 # aapt2 and the model packer include these files byte for byte in the signed APK.
-android-tv/assistant/res/raw/live.json -text whitespace=cr-at-eol
+android-tv/assistant/res/raw/live*.json -text whitespace=cr-at-eol
 android-tv/assistant/semantic-notices.txt -text whitespace=cr-at-eol,-blank-at-eof

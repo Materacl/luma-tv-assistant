@@ -1,5 +1,7 @@
 package io.github.materacl.luma;
 
+import static io.github.materacl.luma.Luma.tr;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -39,7 +41,7 @@ public final class AudioConsent extends Activity {
             startActivityForResult(consent,1);
         }catch(RuntimeException e){
             done(request);
-            Toast.makeText(this,"Android не разрешает доступ к звуку плеера",Toast.LENGTH_LONG).show();
+            Toast.makeText(this,tr(R.string.audio_denied),Toast.LENGTH_LONG).show();
             finish();
         }
     }

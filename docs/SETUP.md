@@ -1,86 +1,93 @@
-# Настройка Luma
+# Set up Luma
 
-## Установка
+## Installation
 
-Используйте [последний выпуск](https://github.com/Materacl/luma-tv-assistant/releases/latest) для ARM64. Сверьте SHA-256 скачанного APK со строкой в `SHA256SUMS.txt` той же версии. На Windows для этого подойдёт PowerShell.
+Download the ARM64 APK and `SHA256SUMS.txt` from the [latest release](https://github.com/Materacl/luma-tv-assistant/releases/latest). Compare the APK’s SHA-256 digest with the entry for that file. For example, on Windows use PowerShell.
 
 ~~~powershell
-Get-FileHash .\Luma-1.5-arm64-v8a.apk -Algorithm SHA256
+Get-FileHash .\Luma-1.6-arm64-v8a.apk -Algorithm SHA256
 ~~~
 
-APK можно открыть из файлового менеджера на устройстве. Альтернативный вариант для разработки — [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools) на доверенном ПК. Подключите своё устройство, подтвердите отладку и замените `SERIAL` в командах на идентификатор из первой колонки `adb devices`. Команды ниже приведены для 1.5.
+Open the APK in a file manager on the TV. To install from a trusted computer instead, use [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools). Connect your TV and approve debugging on the device. Replace `SERIAL` below with the identifier in the first column of `adb devices`.
 
 ~~~powershell
 adb devices
 adb -s SERIAL shell getprop ro.build.version.sdk
 adb -s SERIAL shell getprop ro.product.cpu.abilist
-adb -s SERIAL install -r Luma-1.5-arm64-v8a.apk
+adb -s SERIAL install -r Luma-1.6-arm64-v8a.apk
 ~~~
 
-Проверьте, что SDK не ниже 33 и среди ABI есть `arm64-v8a`. Для обновления нужна та же подпись. Если Android сообщает о несовместимой подписи, проверьте происхождение старой и новой сборок. Удаление приложения сотрёт локальные данные, включая голосовые профили.
+Check for SDK 33 or higher and `arm64-v8a` in the ABI list. Updates require the same signing certificate. If Android reports a signature mismatch, check the origin of both builds. Uninstalling erases local data, including enrolled profiles.
 
-## Пульт
+## Language
 
-Запустите Luma из списка приложений, нажмите **ОК** и предоставьте доступ к микрофону. Начните с «Который час?». Если прошивка позволяет выбрать голосового помощника, укажите Luma в системных настройках. Приложение принимает системные действия `ASSIST`, `VOICE_ASSIST` и `WEB_SEARCH`. Некоторые прошивки закрепляют кнопку за системным поиском. В таком случае используйте запуск из меню приложений.
+Luma starts in English unless you have already selected Russian for this app. Open **Luma**, press **Right**, then select **Language**. Choose English or Russian with the arrow keys and press **OK**. The two options are listed in their native languages. To return to English from Russian, look for the globe icon just above the last row in settings.
 
-Чтобы панель оставалась поверх плеера, разрешите Luma показ поверх других окон и настройте управление экраном. **Назад** завершает разговор. При запуске голосом с пульта активный сеанс также можно остановить кнопкой **ОК**.
+The selection is saved for Luma on this TV. It applies to the interface, local speech model, enrollment prompts, text-to-speech and GPT-Live. Both offline speech models come with the APK. Local spoken feedback requires a matching offline voice installed in Android. Existing profile names and memories remain in the language you used to create them. You can change languages without enrolling again.
+
+## Remote control
+
+Open Luma from the app list. Press **OK**, grant microphone access and ask “What time is it?” If your TV lets you choose a voice assistant, select Luma in Android settings. Luma accepts the system actions `ASSIST`, `VOICE_ASSIST` and `WEB_SEARCH`. Some devices reserve the microphone button for system search. You can still start Luma from the app list.
+
+For the conversation panel over other apps, allow Luma to display over other apps and enable screen control. **Back** ends a conversation. **OK** can also end a session started from the remote.
 
 ## GPT-Live
 
-Для локальных команд этот раздел можно пропустить. Локальный словарь приведён в [Commands.java](../android-tv/assistant/src/Commands.java).
+You can skip this section for [offline commands](../android-tv/assistant/src/Commands.java).
 
-1. Проверьте доступ проекта OpenAI к моделям из [live.json](../android-tv/assistant/res/raw/live.json) и [лимиты API](https://platform.openai.com/settings/organization/limits). В версии 1.5 настроены `gpt-live-1.2` и делегирование `gpt-6-luna`. Сетевые функции зависят от доступности сервиса для проекта.
-2. Подключите устройство к интернету. Для голосового режима Luma использует системную сеть Android.
-3. Создайте отдельный [ключ проекта](https://platform.openai.com/api-keys). На доверенном ПК с Python 3.13 и ADB запустите команды из корня репозитория в интерактивном терминале.
+1. Check your OpenAI project’s [API limits](https://platform.openai.com/settings/organization/limits), balance and access to the models configured in [English](../android-tv/assistant/res/raw/live.json) and [Russian](../android-tv/assistant/res/raw/live_ru.json). Both configurations use the same models and tools. API usage can incur charges.
+2. Connect your TV to the internet. Luma uses the network selected by Android.
+3. Create a dedicated [project key](https://platform.openai.com/api-keys). Use Python 3.13 and ADB on a trusted computer. Run these commands in an interactive terminal from the repository root.
 
 ~~~powershell
 python -m pip install -r scripts/requirements-key.txt
 python -B scripts/luma_key.py SERIAL
 ~~~
 
-Вставьте ключ только в скрытое поле ввода. Скрипт получает открытый ключ устройства и передаёт зашифрованное значение. Luma хранит шифротекст в закрытых настройках, закрытый ключ — в Android Keystore. Для замены повторите команду. После настройки отключите ненужную отладку. Полный доступ к устройству, в том числе через root, позволяет использовать сохранённые полномочия.
+Enter the key only at the hidden prompt. The helper retrieves the device’s public key and sends an encrypted value. Luma stores the ciphertext in private preferences and keeps the private key in Android Keystore. Run the same command to replace the project key. Disable debugging when you finish. Someone with full control of the TV may be able to use the stored credentials.
 
-Откройте **Luma → Вправо → Режим работы → GPT-Live**. Нажмите кнопку микрофона или откройте Luma и нажмите **ОК**. Начните говорить. Первые секунды речи ожидают подключения в оперативной памяти до 15 секунд. Во время ответа можно перебить Luma. После 15 секунд без речи и звукового ответа разговор завершается. Сеть и облачный сервис также могут прервать сеанс.
+Open **Luma → Right → Mode → GPT-Live**. Press the microphone button, or open Luma and press **OK**. Speak immediately. Luma buffers up to 15 seconds of speech in RAM while connecting. You can interrupt a reply. After 15 seconds without speech or a spoken reply, Luma ends the conversation. Connection loss and service limits can also end a session.
 
-## Какие данные получает сервис
+## What leaves the TV
 
-| Возможность | Когда и что передаётся |
+| Feature | Data that may be sent to OpenAI |
 | --- | --- |
-| GPT-Live | Во время облачного разговора в OpenAI поступают голос, результаты вызванных команд и подходящий контекст |
-| Управление экраном | По запросу инструмента экрана могут передаваться видимые подписи, координаты и фокус. Системное разрешение службы действует до её отключения |
-| Кадры | Только при включённой опции и вызове инструмента. Для одной задачи иногда нужны несколько снимков |
-| Звук видео | С отдельным разрешением Android и по просьбе пользователя короткий фрагмент плеера передаётся в OpenAI для анализа |
-| Личная память | Для подходящего запроса могут передаваться имя, выбранные предпочтения и короткая предыдущая тема. Сравнение голосов и поиск по смыслу выполняются на устройстве |
+| GPT-Live | Your voice, requested action results and relevant context during a cloud conversation |
+| Screen control | Visible labels, positions and focus when Luma uses a screen tool |
+| Screenshots | Individual images when enabled and requested by a tool. One task may require several images. |
+| Video audio | A short player clip when you ask for audio analysis and grant temporary Android access |
+| Personal memory | Your name, selected preferences and a short recent topic when relevant |
 
-Не вызывайте ассистента на экранах с личными данными, паролями или оплатой. Фильтры приложения могут ошибаться. Учитывайте присутствие других людей перед включением микрофона, кадров и звука.
+Avoid using the assistant on screens with passwords, payment details or private information. Filters can miss sensitive content. Consider who else is in the room before sharing sound or images.
 
-## Экран и звук
+## Screen control and video audio
 
-- **Вправо → Управление экраном** открывает настройки специальных возможностей. Служба **Luma · управление экраном** может читать окна, нажимать элементы, вводить текст и обрабатывать клавиши. Чтобы отозвать этот доступ, выключите службу в Android.
-- **Вправо → Кадры по запросу → Разрешить по запросу** включает изображение на поддерживаемых устройствах с Android 14+. Если в YouTube нет доступных подписей, для выбора по картинке понадобятся кадры. «Выдели второй ролик» перемещает фокус, «Включи второй ролик» также запрашивает нажатие. Прошивка и приложение могут ограничивать захват.
-- **Вправо → Звук видео** запрашивает временный доступ Android на 30 минут. Можно взять следующие 6 секунд или держать последние 8 секунд в памяти во время разговора. Выключить доступ можно в том же меню. Отдельный анализ использует `gpt-audio-mini`. Некоторые плееры запрещают захват.
+- **Right → Screen control** opens Android Accessibility settings. Enable **Luma · Screen control** to let Luma read windows, press controls, enter text and handle keys. The service stays authorized until you turn it off in Android.
+- **Right → Screenshots on request → Allow on request** enables screenshots on supported devices running Android 14 or later. YouTube cards may need images if labels are missing. “Highlight the second video” moves focus. “Play the second video” also requests selection. Some apps block capture.
+- **Right → Video audio** asks Android for temporary access for up to 30 minutes. Choose the next six seconds on request or an eight-second rolling buffer during conversations. Turn access off in the same menu. Player audio depends on the app’s capture policy.
+- To switch YouTube profiles, say “Switch to the second YouTube profile.” Luma can select saved profiles. Use the remote for sign-in, PINs and account management.
 
-## Личные профили и память
+## Profiles and memory
 
-Для регистрации голоса нужен микрофон пульта, который Android предоставляет как отдельный аудиовход. При отсутствии такого входа создание голосового профиля может быть недоступно.
+Use a remote whose microphone Android exposes as a separate audio input. Say “Luma, remember me” or select **Right → Luma profiles → Create profile**. Each person should enroll themselves. Give consent, confirm your name, read three short phrases and select **Remember me**. To link YouTube later, choose your profile and enter the name of an existing YouTube profile. Leave the field blank to unlink it.
 
-Скажите с пульта «Лума, запомни меня» или откройте **Вправо → Пользователи Luma → Создать профиль**. Каждый участник должен сам дать согласие, подтвердить имя, прочитать три фразы и нажать **Запомнить меня**. Профиль YouTube можно привязать позже. Распознавание голоса может ошибаться и не подходит для подтверждения личности или покупок.
+Voice comparison happens on the TV. It can make mistakes. Do not rely on it to authorize purchases or authenticate a person.
 
-**Выбор по имени** можно разрешить в разделе **Вправо → Пользователи Luma → Выбор по имени**. В общедоступном APK эта опция по умолчанию выключена. При включённом распознавании скажите в пульт «Это я, Саша» или «Меня зовут Саша». Нужно имя из существующего профиля Luma. В этом разговоре оно имеет приоритет над распознаванием голоса. Для выбора другого профиля представьтесь заново. По окончании разговора выбор сбрасывается.
+**Choose by name** is optional and off by default. With voice recognition enabled, select **Luma profiles → Choose by name → Allow selection by name**. Say “It’s me, Alex” or “My name is Alex” using an existing Luma profile name. The name takes priority over voice matching until you introduce yourself again or end the session. A request to switch YouTube profiles alone does not change the Luma user.
 
-**Любой человек с пультом, назвавший имя, получит доступ к памяти и привязке YouTube этого профиля.** Не включайте эту опцию на общем устройстве, если такой доступ нежелателен. Указание профиля YouTube по имени в команде переключения не меняет пользователя Luma.
+**Anyone with the remote who knows a profile name can access its memory and YouTube link when this option is enabled.** End the conversation before handing over the remote.
 
-При включённой памяти Luma запоминает предпочтения распознанного пользователя по ходу разговора. «Я люблю джаз без вокала» выражает предпочтение, а «Включи джаз» даёт разовую команду. Неподходящую запись можно исправить или удалить.
+Automatic memory can learn a lasting preference such as “I love jazz without vocals.” A single request to play jazz does not establish a preference.
 
-| Что сделать | Действие |
+| Goal | What to do |
 | --- | --- |
-| Пропустить реплику | Добавьте «это не запоминай» в той же фразе |
-| Посмотреть и удалить записи | «Что ты помнишь обо мне?», затем «Забудь джаз» или «Забудь всё» |
-| Оставить только явное запоминание | **Пользователи Luma → имя → Память → Отключить авто** |
-| Удалить личные данные и голосовую привязку | **Пользователи Luma → имя → Удалить** |
-| Выключить память, сохранив записи | **Вправо → Память** |
-| Стереть локальное подключение, профили и память | **Вправо → Забыть подключение**. Для отзыва ключа удалите его также у провайдера |
+| Skip a remark | Include “Don’t remember this” in the same turn |
+| Review or remove memories | Ask “What do you remember about me?” Then say “Forget jazz” or “Forget everything” |
+| Save only when explicitly asked | **Luma profiles → Your name → Memory → Turn off automatic memory** |
+| Remove a voice profile and its memories | **Luma profiles → Your name → Delete** |
+| Pause memory and keep stored facts | **Right → Memory → Pause** |
+| Remove all local credentials, profiles and memories | **Right → Forget connection**. Revoke the API key separately with the provider. |
 
-До создания личных профилей доступна общая память. После создания профилей общие записи перестают использоваться. Микрофон ПК не даёт доступа к личной памяти. Если Luma уже распознала пользователя, короткая следующая реплика не сбрасывает выбор автоматически. Завершайте разговор перед передачей пульта.
+Shared memory is available before anyone creates a personal profile. Once personal profiles exist, shared entries are no longer used. A computer microphone cannot access personal memory. Short replies can keep an already recognized profile active.
 
-Голосовые признаки и записи профиля защищаются отдельным ключом в Android Keystore. Зашифрованный индекс SQLite можно восстановить из записей. Поиск сочетает слова, темы и сходство по RuBERT-tiny2. Если модель не успевает, остаётся поиск по словам и темам. Короткий контекст для продолжения доступен в течение суток. Удаление с устройства не отзывает данные, уже переданные в ходе сеанса.
+Luma encrypts profile data and voice features using Android Keystore. It can rebuild the encrypted SQLite search index from stored entries. Search combines words, topics and local RuBERT-tiny2 embeddings. Word and topic matching remain available if the model times out. The last topic can be used for up to 24 hours. Deleting local entries does not retract information already sent during a conversation.

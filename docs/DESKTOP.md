@@ -1,31 +1,33 @@
-# Экран Android TV на компьютере
+# View Android TV on your computer
 
-Эта утилита по желанию показывает обновляемые кадры с Android TV в локальной вкладке. Для разговора через пульт она не нужна. Потребуются Python 3.13, ADB в `PATH` и разрешённое подключение к Android TV. Для показа экрана используется стандартная команда Android `screencap`. Если прошивка предоставляет `screencatch`, утилита выбирает её для передачи кадров в одном из двух уменьшенных разрешений. Защищённые окна могут не отображаться.
+The optional viewer displays snapshots of your TV in a local browser tab. Luma’s remote works independently of the viewer. Use Python 3.13, ADB on your `PATH` and an authorized connection to your TV. The viewer uses Android’s `screencap` by default. When the firmware includes `screencatch`, the viewer can request one of two smaller frame sizes. Protected windows may be blank.
 
-## Только изображение
+## View only
 
-Из корня репозитория запустите следующие команды, подставив идентификатор устройства вместо `SERIAL`.
+From the repository root, replace `SERIAL` with your device identifier.
 
 ~~~powershell
 adb devices
 python -B scripts/tv-screen.py --serial SERIAL --minutes 30
 ~~~
 
-Откройте напечатанную ссылку в браузере или во вкладке Codex на этом ПК. Сервер слушает только `127.0.0.1`. Ссылка даёт доступ к просмотру и включённым функциям, храните её в секрете. Для остановки сервера нажмите Ctrl+C в терминале.
+Open the printed URL in a browser or in Codex on this computer. The server listens only on `127.0.0.1`. Keep the link private because it grants access to the viewer and any features you enabled. Press Ctrl+C in the terminal to stop the server.
 
-## Звук и микрофон Windows
+The viewer starts in English. Append `--language ru` for Russian controls. Luma’s voice and replies follow the [language selected on the TV](SETUP.md#language).
 
-1. Установите FFmpeg с поддержкой DirectShow и добавьте `ffmpeg` в `PATH`.
-2. Для звука плеера скачайте `scrcpy-server-v5.1` из [официального релиза scrcpy](https://github.com/Genymobile/scrcpy/releases/tag/v5.1) и поместите его в `backups/voice-deps/`. Перед использованием сервер проверяется по SHA-256.
-3. Настройте [GPT-Live](SETUP.md#gpt-live) на устройстве. Для панели поверх плеера разрешите Luma показ поверх других окон.
+## Windows microphone and TV audio
+
+1. Install FFmpeg with DirectShow support and add `ffmpeg` to your `PATH`.
+2. To listen to TV audio, download `scrcpy-server-v5.1` from the [official scrcpy release](https://github.com/Genymobile/scrcpy/releases/tag/v5.1) and place it in `backups/voice-deps/`. The viewer checks its SHA-256 digest before use.
+3. [Set up GPT-Live](SETUP.md#gpt-live) on the TV. To see the panel over the player, allow Luma to display over other apps.
 
 ~~~powershell
 python -m pip install --target backups/voice-deps/python --require-hashes -r scripts/tv-requirements.txt
 python -B scripts/tv-screen.py --serial SERIAL --audio --minutes 30
 ~~~
 
-**Звук ТВ** включает воспроизведение в браузере. Ступенчатое обновление кадров может рассинхронизировать изображение со звуком. Некоторые приложения запрещают захват.
+Select **TV audio** to listen in your browser. The picture updates in steps and can lag behind audio. Some players block capture.
 
-**Говорить с Luma** открывает выбранный вход Windows через FFmpeg. Разрешение браузера на микрофон для этого не используется. Во время разговора звук ТВ во вкладке приглушается, ответ звучит на ПК. Используйте наушники, чтобы избежать эха. Для завершения нажмите **Esc** или скройте вкладку.
+**Talk to Luma** opens the selected Windows input through FFmpeg. This runs independently of browser microphone permissions. TV audio in the tab gets quieter while you speak and replies play on the computer. Headphones help prevent echo. Press **Esc** or hide the tab to end the conversation.
 
-Один разговор занимает один сеанс. Если Luma уже слушает пульт, сначала завершите тот разговор. Привязка по голосу и личная память с микрофона ПК не используются.
+Only one conversation can run at a time. End any session on the TV remote first. Computer microphone sessions do not use voice matching or access personal memories.

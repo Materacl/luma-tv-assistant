@@ -1,5 +1,7 @@
 package io.github.materacl.luma;
 
+import static io.github.materacl.luma.Luma.tr;
+
 import android.app.*;
 import android.content.Intent;
 import android.graphics.PixelFormat;
@@ -29,9 +31,9 @@ public final class Captions extends Service {
         shutdown();
         int serial=++generation;
         NotificationManager notices=getSystemService(NotificationManager.class);
-        notices.createNotificationChannel(new NotificationChannel("captions","Разговор через ПК",NotificationManager.IMPORTANCE_LOW));
+        notices.createNotificationChannel(new NotificationChannel("captions",tr(R.string.desktop_voice),NotificationManager.IMPORTANCE_LOW));
         startForeground(23,new Notification.Builder(this,"captions")
-            .setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("Luma · микрофон компьютера")
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle(tr(R.string.desktop_mic))
             .setOngoing(true).setOnlyAlertOnce(true).build());
         String mode=intent.getStringExtra("mode");
         boolean allowed="talk".equals(mode) && Settings.canDrawOverlays(this);
@@ -45,7 +47,7 @@ public final class Captions extends Service {
             try{
                 bubble=new Bubble(this);
                 windows.addView(bubble,lp);
-                bubble.say("Слушаю · подключаюсь…");
+                bubble.say(tr(R.string.connecting));
             }catch(RuntimeException exc){bubble=null;allowed=false;}
         }
         try {
@@ -113,23 +115,23 @@ public final class Captions extends Service {
                     return;
                 }
                 if(!"talk".equals(mode))return;
-                if(!overlay)emit("warning","Для титров разрешите Luma показ поверх других окон.");
+                if(!overlay)emit("warning",tr(R.string.captions_overlay));
                 if(!DeviceKey.present(getSharedPreferences("voice",MODE_PRIVATE))){
-                    emit("error","Сначала настройте ключ Luma на Android TV.");return;
+                    emit("error",tr(R.string.setup_first));return;
                 }
                 live=new Live(Captions.this,true,this);
-                if(!live.start()){emit("error","Luma уже слушает пульт. Завершите разговор на Android TV.");return;}
+                if(!live.start()){emit("error",tr(R.string.remote_busy));return;}
                 while(serial==generation){
                     int size=in.readInt();
                     if(size==0||size>2048||size < -4800)return;
                     byte[] data=new byte[Math.abs(size)];in.readFully(data);
                     if(size<0){
-                        if(!live.audio(data,data.length)){failed("Подключение заняло слишком много времени.");return;}
+                        if(!live.audio(data,data.length)){failed(tr(R.string.timeout));return;}
                         double v=Live.rms(data,data.length);
                         draw(()->bubble.level((float)Math.min(1,Math.sqrt(v/2600))));
                     }else return; // Only microphone PCM, all tool decisions and results stay on the TV.
                 }
-            }catch(java.net.NoRouteToHostException e){emit("error","Нет подключения к интернету");}
+            }catch(java.net.NoRouteToHostException e){emit("error",tr(R.string.offline_error));}
             catch(EOFException e){}
             catch(Exception e){emit("error",e.getClass().getSimpleName());}
             finally{if(live!=null)live.stop();}
@@ -145,7 +147,7 @@ public final class Captions extends Service {
             write(buf.length,buf);
         }
         private void emit(String key,Object value){json(new JSONObject(java.util.Map.of(key,value)));}
-        public void ready(){emit("ready",true);draw(()->bubble.say("Слушаю…"));}
+        public void ready(){emit("ready",true);draw(()->bubble.say(tr(R.string.listening)));}
         public void input(String delta,boolean fresh,boolean interrupt){
             json(new JSONObject(java.util.Map.of("input",delta,"fresh",fresh,"interrupt",interrupt)));
             draw(()->bubble.input(delta,fresh));

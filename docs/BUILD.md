@@ -1,14 +1,14 @@
-# Сборка и выпуск
+# Build and release Luma
 
-## Инструменты
+## Tools
 
-- Python 3.13 x64, JDK 21 и Node.js для проверки JavaScript.
-- Android SDK Platform 36 с Build Tools 36.0.0 для APK.
-- `JAVA_HOME` должен указывать на корень JDK, `ANDROID_HOME` — на каталог SDK. По умолчанию используются `backups/tv-jdk` и `backups/tv-sdk`.
+- Python 3.13 x64, JDK 21 and Node.js for JavaScript checks
+- Android SDK Platform 36 and Build Tools 36.0.0 to build an APK
+- `JAVA_HOME` pointing to the JDK root and `ANDROID_HOME` pointing to the SDK root. The default directories are `backups/tv-jdk` and `backups/tv-sdk`.
 
-Запускайте команды из корня репозитория в чистом окружении. Не используйте оптимизацию `python -O`, она отключает часть проверок.
+Run commands from the repository root in a clean environment. Leave Python assertions enabled. Using `python -O` disables part of the validation.
 
-## Тесты без телевизора
+## Tests without a TV
 
 ~~~powershell
 python -m pip install --only-binary=:all: --target backups/voice-deps/python --require-hashes -r scripts/tv-requirements.txt
@@ -17,7 +17,7 @@ node --check scripts/tv-audio.js
 python -B android-tv/assistant/build.py --test
 ~~~
 
-Последняя команда проверяет схему голосовых инструментов и запускает семь наборов тестов Java, включая ввод звука, разговор, действия, профили и поиск по памяти. Для первого запуска нужен доступ к словарю RuBERT на Hugging Face. Загрузки проверяются по SHA-256. В GitHub Actions эти проверки выполняются при пуше в `main` и в pull request. Микрофон, ключ API и ключ подписи для тестов не нужны.
+The last command checks the English and Russian string catalogs and tool contracts, then runs eight JVM suites covering commands, speech input, conversation timing, screen policy, memory, profiles and search. The first run downloads the RuBERT vocabulary from Hugging Face and verifies its SHA-256 digest. GitHub Actions runs these checks on pushes to `main` and pull requests. The tests run without a microphone, API key or signing key.
 
 ## APK
 
@@ -26,25 +26,29 @@ python -m pip install --only-binary=:all: --target backups/voice-deps/semantic-b
 python -B android-tv/assistant/build.py
 ~~~
 
-Скрипт загружает зависимости из Maven Central, модели Vosk и исходные файлы RuBERT, проверяет их хэши и готовит компактную модель ONNX. Повторные сборки используют кэш `backups/voice-deps/`. При ошибке хэша проверьте версии зависимостей и удалите из кэша только повреждённую загрузку.
+The build script verifies dependencies from Maven Central, both Vosk speech models, the Vosk speaker model and RuBERT inputs. It prepares a compact ONNX model and caches downloads under `backups/voice-deps/`. If a digest fails, verify the expected version before removing just the affected cached download.
 
-Результат сборки — `backups/Luma.apk`. Сборка включает тесты, проверку подписи, выравнивания и содержимого архива. При первом запуске создаётся локальная пара файлов подписи в `backups/private-voice-build/`. Сохраните оба файла в защищённой резервной копии. Не загружайте их в Git, CI или релиз. Для уже существующей пары файлов вне репозитория укажите каталог в `LUMA_SIGNING_DIR`. При неполном комплекте сборка остановится. Другой ключ создаёт сборку, которой нельзя обновить официальный APK поверх установленной версии.
+The script tests, signs and verifies `backups/Luma.apk`. On the first build it creates local signing files under `backups/private-voice-build/`. Back up both files securely. Keep them out of Git, CI and release assets. To use an existing identity outside the checkout, set `LUMA_SIGNING_DIR` to its directory. The script stops if either file is missing. A different signing certificate prevents in-place updates of official builds.
 
-## Проверка выпуска
+## Localization
 
-Для нового выпуска обновите `versionCode` и `versionName` в [манифесте](../android-tv/assistant/AndroidManifest.xml), подготовьте заметки `docs/releases/v<версия>.md`. Проверьте изменения и выполните тесты. Соберите APK с исходным ключом на машине выпуска и отдельно пересоберите тот же исходный код в чистом рабочем каталоге с собственной тестовой подписью.
+Android’s default strings are in [values/strings.xml](../android-tv/assistant/res/values/strings.xml). Keep the keys in sync with [values-ru/strings.xml](../android-tv/assistant/res/values-ru/strings.xml). The [English](../android-tv/assistant/res/raw/live.json) and [Russian](../android-tv/assistant/res/raw/live_ru.json) Live configurations share a tool contract. Only instructions and descriptions should differ. The optional desktop client uses [tv_language.py](../scripts/tv_language.py).
 
-В каталоге независимой сборки укажите путь к официальному APK и к результату независимой сборки.
+## Release verification
+
+Update `versionCode` and `versionName` in the [manifest](../android-tv/assistant/AndroidManifest.xml) and write `docs/releases/v<version>.md`. Review the changes, run the tests and build with the original signing identity on the release machine. Separately rebuild the same sources in a clean directory with an independent test key.
+
+Run the following command from the independent checkout, pointing to both APKs.
 
 ~~~powershell
 python -B scripts/package_release.py --apk PATH_TO_SIGNED_APK --compare backups/Luma.apk
 ~~~
 
-Скрипт сверяет сертификат, версию, пакет, архитектуру, выравнивание и содержимое файлов внутри двух APK. Временные метки ZIP и файлы подписи сравнивать не требуется. Проверка останавливается при неожиданном составе пакета или несовпадении содержимого.
+The script verifies the official certificate, version, package, architecture, alignment and the payload of each file in both APKs. It ignores ZIP timestamps and signing metadata. Unexpected files or mismatched content stop packaging.
 
-В пустом каталоге `dist/v<версия>/` появятся подписанный APK, уведомления о сторонних компонентах и `SHA256SUMS.txt`. Публикуйте эти файлы через GitHub Releases с тегом, указывающим на проверенный коммит. Сверьте хэши загруженных файлов. Для исправления уже опубликованной сборки выпустите новую версию.
+Start with an empty `dist/v<version>/` directory. Packaging writes the signed APK, third-party notices and `SHA256SUMS.txt`. Publish these three assets on GitHub Releases with a tag pointing to the verified commit. Check the public downloads against the local hashes. Use a new version for corrections to a released build.
 
-SHA-256 сертификата официальных выпусков Luma
+The official Luma signing certificate has this SHA-256 fingerprint.
 
 ~~~text
 fd3f799834484414e70cd7cb7706e441ccf1daca14b6403080b042994e1c3c2b

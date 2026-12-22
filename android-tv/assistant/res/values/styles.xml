@@ -1,5 +1,4 @@
 <resources>
-    <string name="access_desc">Во время разговора по вашей просьбе читает элементы медиаприложений, нажимает кнопки и вводит текст. Передаёт подписи и разрешённые вами отдельные кадры в OpenAI. Не сохраняет снимки и нажатия.</string>
     <style name="PanelTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>

@@ -1,5 +1,7 @@
 package io.github.materacl.luma;
 
+import static io.github.materacl.luma.Luma.tr;
+
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.*;
@@ -133,7 +135,7 @@ final class LumaSheet extends FrameLayout {
     void danger(String label,Runnable op){row("trash",label,"",false,true,op);}
     void link(String icon,String label,String value,Runnable op){row(icon,label,value,true,false,op);}
     void choice(String label,boolean on,Runnable op){row(on?"check":"empty",label,"",false,false,op);}
-    void toggle(String icon,String label,boolean on,Runnable op){row(icon,label,on?"Вкл.":"Выкл.",false,false,op);}
+    void toggle(String icon,String label,boolean on,Runnable op){row(icon,label,on?tr(R.string.on):tr(R.string.off),false,false,op);}
     private void row(String icon,String label,String value,boolean more,boolean danger,Runnable op){
         LinearLayout line=new LinearLayout(getContext());
         line.setGravity(Gravity.CENTER_VERTICAL);
@@ -191,6 +193,9 @@ final class LumaSheet extends FrameLayout {
                     for(int i=0;i<5;i++){int h=2+3*(2-Math.abs(2-i));c.drawLine(4+i*4,12-h,4+i*4,12+h,p);}break;
                 case "user":
                     c.drawCircle(12,7,4,p);c.drawArc(4,14,20,27,180,180,false,p);break;
+                case "language":
+                    c.drawCircle(12,12,9,p);c.drawOval(8,3,16,21,p);
+                    c.drawLine(3,12,21,12,p);break;
                 case "memory":
                     c.drawRoundRect(4,3,20,21,3,3,p);c.drawLine(8,3,8,21,p);
                     c.drawLine(12,9,16,9,p);c.drawLine(12,13,15,13,p);break;

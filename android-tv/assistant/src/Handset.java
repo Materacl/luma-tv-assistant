@@ -1,5 +1,7 @@
 package io.github.materacl.luma;
 
+import static io.github.materacl.luma.Luma.tr;
+
 import android.app.*;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
@@ -19,7 +21,7 @@ public final class Handset extends Service {
     private Speech speech;
     private AudioFocusRequest focus;
     private boolean done;
-    private final Runnable timeout=()->end("Нет связи с GPT-Live.");
+    private final Runnable timeout=()->end(tr(R.string.live_down));
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     static boolean running(){return current!=null;}
     static void cancel(){
@@ -34,9 +36,9 @@ public final class Handset extends Service {
         if(current!=null){callback.send(1,null);return START_NOT_STICKY;}
         try{
             NotificationManager notices=getSystemService(NotificationManager.class);
-            notices.createNotificationChannel(new NotificationChannel("handset","Пульт Android TV",NotificationManager.IMPORTANCE_LOW));
+            notices.createNotificationChannel(new NotificationChannel("handset",tr(R.string.remote),NotificationManager.IMPORTANCE_LOW));
             startForeground(24,new Notification.Builder(this,"handset")
-                .setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("Luma · микрофон пульта включён")
+                .setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle(tr(R.string.mic_on))
                 .setOngoing(true).setOnlyAlertOnce(true).build(),ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
             windows=getSystemService(WindowManager.class);
             WindowManager.LayoutParams lp=new WindowManager.LayoutParams(dp(444),-2,
@@ -47,7 +49,7 @@ public final class Handset extends Service {
             Bubble view=new Bubble(this);
             windows.addView(view,lp);bubble=view;
             current=this;
-            bubble.say("Слушаю · подключаюсь…");
+            bubble.say(tr(R.string.connecting));
             begin();
             callback.send(1,null);
         }catch(RuntimeException e){
@@ -57,7 +59,7 @@ public final class Handset extends Service {
     }
     private void begin(){
         live=new Live(this,false,new Live.Listener(){
-            public void ready(){post(()->{ui.removeCallbacks(timeout);bubble.say("Слушаю…");});}
+            public void ready(){post(()->{ui.removeCallbacks(timeout);bubble.say(tr(R.string.listening));});}
             public void input(String s,boolean fresh,boolean cut){post(()->bubble.input(s,fresh));}
             public void transcript(String s){post(()->bubble.output(s));}
             public void progress(String label){post(()->bubble.hint(label));}
@@ -65,11 +67,11 @@ public final class Handset extends Service {
                 try{
                     SpeakerSetup.open(Handset.this,seed);
                     end(null);
-                }catch(RuntimeException e){end("Откройте Luma → Вправо → Пользователи Luma.");}
+                }catch(RuntimeException e){end(tr(R.string.open_profiles));}
             });}
             public void failed(String reason){post(()->end(reason));}
         });
-        if(!live.start()){end("Luma уже слушает компьютер. Завершите разговор на ПК.");return;}
+        if(!live.start()){end(tr(R.string.desktop_busy));return;}
         focus=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).build())
             .setOnAudioFocusChangeListener(change->{}).build();
@@ -91,7 +93,7 @@ public final class Handset extends Service {
     }
     private void end(String reason){
         release();
-        if(reason==null||reason.startsWith("15 секунд")){stopSelf();return;}
+        if(reason==null||reason.startsWith(tr(R.string.timeout_prefix))){stopSelf();return;}
         bubble.level(0);bubble.say(reason);ui.postDelayed(()->stopSelf(),4500);
     }
     @Override public void onDestroy(){

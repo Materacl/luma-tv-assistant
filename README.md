@@ -1,51 +1,55 @@
-# Luma · голосовой ассистент для Android TV
+# Luma · Voice assistant for Android TV
 
-![Пример разговора с Luma. На просьбу включить музыку для работы ассистент подбирает любимый джаз.](docs/images/conversation.png)
+![Luma conversation. You ask for music to work to, and Luma picks your favorite jazz.](docs/images/conversation.png)
 
-Luma слушает микрофон пульта, показывает расшифровку поверх видео и управляет воспроизведением и приложениями Android TV. Базовые команды работают без интернета. В режиме GPT-Live можно задавать уточняющие вопросы, перебивать ответ и просить Luma выбрать что-нибудь на экране. После настройки достаточно телевизора и пульта.
+Press the microphone button on your remote to talk to Luma. You can pause a movie, find a video, ask about a scene or pick up a conversation from yesterday. Luma shows your words and its reply over the player. You can interrupt at any time.
 
-**[Скачать APK для ARM64](https://github.com/Materacl/luma-tv-assistant/releases/latest)** · [Настроить GPT-Live](docs/SETUP.md) · [Собрать из исходников](docs/BUILD.md) · [История версий](docs/releases)
+**[Download the ARM64 APK](https://github.com/Materacl/luma-tv-assistant/releases/latest)** · [Set up GPT-Live](docs/SETUP.md#gpt-live) · [Build from source](docs/BUILD.md) · [Release notes](docs/releases)
 
-**Совместимость** · Телевизоры и медиаплееры с Android TV или Google TV на базе Android 13 и новее, 64-битная система ARM (arm64-v8a). Для анализа изображения нужен Android 14+. Доступность голосовой кнопки, микрофона пульта и захвата экрана зависит от прошивки.
+Luma runs on **Android TV and Google TV with Android 13 or later and 64-bit ARM**. Screenshots require Android 14 or later. Remote buttons, microphone access and screen capture depend on your device and player.
 
-## Первый запуск
+## Get started
 
-1. Скачайте файл `.apk` из [последнего релиза](https://github.com/Materacl/luma-tv-assistant/releases/latest). Откройте его на устройстве или [установите через ADB](docs/SETUP.md#установка).
-2. Запустите **Luma** из списка приложений. При таком запуске микрофон выключен. Нажмите **ОК**, разрешите доступ к микрофону и скажите «Который час?».
-3. Попробуйте «Открой YouTube», «Поставь на паузу» или «Сделай тише». В локальном режиме русскую речь распознаёт Vosk прямо на устройстве.
-4. Нажмите **Вправо**, чтобы открыть настройки. Стрелками выберите пункт, нажмите **ОК** для подтверждения. **Назад** возвращает на предыдущий экран.
+1. Download the APK and [install it on your TV](docs/SETUP.md#installation).
+2. Open **Luma** from the app list. The microphone stays off until you press **OK**. Allow microphone access and ask “What time is it?”
+3. Try “Pause the video”, “Turn down the volume” or “Open YouTube”. These commands work offline.
+4. Press **Right** for settings. Use the arrow keys to move, **OK** to select and **Back** to return.
+
+**English is the default.** To switch to Russian, open **Luma → Right → Language → Russian**. The language picker shows each language in its own spelling. The choice applies to menus, speech recognition and replies without changing the TV language.
 
 <p align="center">
-  <a href="docs/images/settings.png"><img src="docs/images/settings.png" width="49%" alt="Настройки Luma. Выделен раздел «Пользователи Luma»"></a>
-  <a href="docs/images/profiles.png"><img src="docs/images/profiles.png" width="49%" alt="Профили Luma. Создание профиля, распознавание голоса и выбор по имени"></a>
+  <a href="docs/images/settings.png"><img src="docs/images/settings.png" width="49%" alt="Luma settings with Luma profiles highlighted and Language set to English"></a>
+  <a href="docs/images/profiles.png"><img src="docs/images/profiles.png" width="49%" alt="Luma profiles with Create profile, Voice recognition and Choose by name"></a>
 </p>
 
-*Пример настроек и профилей с вымышленными именами. Нажмите на снимок, чтобы увеличить его.*
+*Settings and profiles with sample names. Select an image to enlarge it.*
 
-## Что можно попросить
+## What you can ask
 
-| Фраза | Что понадобится |
+| Try saying | What you need |
 | --- | --- |
-| «Продолжи» | Плеер, который принимает команды Android |
-| «Найди в YouTube рождественскую музыку и выбери второй результат» | GPT-Live, управление экраном и кадры, если карточки без подписей |
-| «Что сейчас на экране?» | Доступ к интерфейсу. Для анализа изображения отдельно разрешите кадры |
-| «Лума, запомни меня» | Пульт, GPT-Live и согласие на создание личного профиля |
-| «Мне нравится джаз без вокала» → «Подбери музыку для работы» | Личный профиль и включённая память |
-| «Забудь джаз» | Однозначное совпадение в памяти распознанного пользователя |
+| “Resume playback.” | A player that accepts Android media keys |
+| “Find a live jazz concert on YouTube and play the second result.” | GPT-Live and screen control. Enable screenshots for cards without text labels. |
+| “What’s happening in this scene?” | GPT-Live and screenshots. Video audio is optional. |
+| “Luma, remember me.” | A TV remote with a microphone and consent to create a profile |
+| “I love jazz without vocals.” Then “Play some music for work.” | GPT-Live, a personal profile and automatic memory |
+| “Forget jazz.” | A unique match in the current memory |
 
-## Разговор и память
+## Conversations and privacy
 
-Для **GPT-Live** понадобятся собственный ключ проекта OpenAI, доступ к моделям из [конфигурации](android-tv/assistant/res/raw/live.json), подключение к интернету и средства на балансе API. Ключ задаётся один раз через доверенный компьютер. В APK нет общего ключа. Голос передаётся в OpenAI, использование API может стоить денег.
+[GPT-Live](docs/SETUP.md#gpt-live) uses your own OpenAI project key, model access and API balance. Cloud conversations send audio and selected context to OpenAI and may incur charges. Use a trusted computer once to set up the key. After that, the TV and remote are enough.
 
-В разделе **Настройки Luma → Пользователи Luma** можно создать профиль и при желании включить выбор по имени. В этом режиме любой с пультом, назвавший имя, получает доступ к памяти и привязке YouTube выбранного пользователя на время разговора. Luma сравнивает голос на устройстве и может выбирать сохранённый профиль YouTube. Поиск по памяти сочетает слова, темы и локальную модель RuBERT-tiny2. Для обычной рекомендации Luma выбирает до пяти подходящих фактов в пределах 420 символов. Настройки, удаление данных и ограничения распознавания описаны в [руководстве](docs/SETUP.md#личные-профили-и-память).
+In **Luma profiles**, you can enroll your voice, link an existing YouTube profile and manage memory. Voice comparison and memory search run on the TV. For a typical recommendation, Luma selects up to five relevant facts within 420 characters.
 
-Кадры и звук плеера по умолчанию выключены. Служба специальных возможностей получает широкий доступ к интерфейсу. Включайте только нужные функции и учитывайте, что ответ видно и слышно всем в комнате.
+**Choose by name** is off by default. When you enable it, anyone with the remote who knows a profile name can use that profile’s memory and YouTube link during a conversation.
 
-## Проект
+Screenshots and player audio start off. Android’s accessibility service can read and interact with other apps. [Review permissions and data sharing](docs/SETUP.md#what-leaves-the-tv) before enabling these features on a shared TV.
 
-- [Настройка пульта, облачного режима и доступа к экрану](docs/SETUP.md)
-- [Просмотр экрана Android TV и разговор через микрофон Windows](docs/DESKTOP.md)
-- [Сборка, тесты, подпись и проверка релиза](docs/BUILD.md)
-- [Исходники приложения](android-tv/assistant/src) и [тесты](android-tv/assistant/tests)
+## Guides
 
-Код Luma распространяется по [лицензии MIT](LICENSE). У библиотек и моделей [свои лицензии](THIRD_PARTY_NOTICES.md).
+- [Installation, remote setup, profiles and memory](docs/SETUP.md)
+- [Optional desktop viewer and Windows microphone](docs/DESKTOP.md)
+- [Tests, builds, signing and release verification](docs/BUILD.md)
+- [Android source](android-tv/assistant/src) and [tests](android-tv/assistant/tests)
+
+Luma is released under the [MIT license](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for included libraries and models.

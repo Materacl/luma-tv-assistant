@@ -1,5 +1,7 @@
 package io.github.materacl.luma;
 
+import static io.github.materacl.luma.Luma.tr;
+
 import android.app.*;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
@@ -31,13 +33,13 @@ public final class PlayerCapture extends Service {
             if(!AudioConsent.wanted(request)||projection!=null){if(projection==null)stopSelf();return START_NOT_STICKY;}
             rewind=intent.getBooleanExtra("rewind",false);
             NotificationManager notices=getSystemService(NotificationManager.class);
-            notices.createNotificationChannel(new NotificationChannel("player","Звук плеера",NotificationManager.IMPORTANCE_LOW));
+            notices.createNotificationChannel(new NotificationChannel("player",tr(R.string.player_audio),NotificationManager.IMPORTANCE_LOW));
             PendingIntent stop=PendingIntent.getService(this,0,new Intent(this,PlayerCapture.class).setAction("stop"),
                 PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
             startForeground(25,new Notification.Builder(this,"player").setSmallIcon(android.R.drawable.ic_media_play)
-                .setContentTitle("Luma · доступ к звуку плеера")
-                .setContentText(rewind?"Буфер 8 с только во время разговора":"Только по голосовому запросу")
-                .setOngoing(true).addAction(new Notification.Action.Builder(null,"Выключить",stop).build())
+                .setContentTitle(tr(R.string.player_access))
+                .setContentText(rewind?tr(R.string.buffer_active):tr(R.string.voice_only))
+                .setOngoing(true).addAction(new Notification.Action.Builder(null,tr(R.string.disable),stop).build())
                 .build(),ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
             projection=getSystemService(MediaProjectionManager.class).getMediaProjection(Activity.RESULT_OK,
                     intent.getParcelableExtra("consent",Intent.class));
@@ -45,9 +47,9 @@ public final class PlayerCapture extends Service {
             projection.registerCallback(onStop,ui);
             current=this;
             ui.postDelayed(expire,30*60*1000L);
-            Toast.makeText(this,"Luma · звук плеера разрешён на 30 минут",Toast.LENGTH_LONG).show();
+            Toast.makeText(this,tr(R.string.player_allowed),Toast.LENGTH_LONG).show();
         }catch(Exception e){
-            Toast.makeText(this,"Android не разрешил захват звука",Toast.LENGTH_LONG).show();stopSelf();
+            Toast.makeText(this,tr(R.string.capture_denied),Toast.LENGTH_LONG).show();stopSelf();
         }finally{AudioConsent.done(request);}
         return START_NOT_STICKY;
     }

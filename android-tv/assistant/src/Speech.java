@@ -1,5 +1,7 @@
 package io.github.materacl.luma;
 
+import static io.github.materacl.luma.Luma.tr;
+
 import android.content.Context;
 import android.media.AudioDeviceInfo;
 import android.media.AudioFormat;
@@ -26,11 +28,14 @@ final class Speech {
         void failed(String reason);
     }
 
-    private static Model shared;
+    private static Model english,russian;
     static synchronized Model model(Context ctx) throws IOException {
-        if (shared != null) return shared;
-        shared = new Model(unpack(ctx,"ru-0.22","ru.zip"));
-        return shared;
+        if(Luma.russian()){
+            if(russian==null)russian=new Model(unpack(ctx,"ru-0.22","ru.zip"));
+            return russian;
+        }
+        if(english==null)english=new Model(unpack(ctx,"en-us-0.15","en.zip"));
+        return english;
     }
     static synchronized String unpack(Context ctx,String directory,String asset)throws IOException{
         File root = new File(ctx.getFilesDir(),directory);
@@ -151,7 +156,7 @@ final class Speech {
                     if (!local) {
                         converter.convert(chunk,liveChunk);
                         if(!live.remoteAudio(liveChunk,chunk)){
-                            if(!cancelled&&!live.startingSetup())listener.failed("Не удалось передать звук. Нажмите микрофон ещё раз.");
+                            if(!cancelled&&!live.startingSetup())listener.failed(tr(R.string.send_audio_failed));
                             return;
                         }
                     } else if (rec.acceptWaveForm(chunk,n)) {
@@ -165,11 +170,11 @@ final class Speech {
                 if (!cancelled && local) {
                     String text = new JSONObject(rec.getFinalResult()).optString("text","").trim();
                     if (!text.isEmpty()) listener.heard(text);
-                    else listener.failed(signal<3 ? "Не слышу пульт. Нажмите и удерживайте микрофон." :
-                        "Не расслышал. Попробуйте ещё раз.");
+                    else listener.failed(signal<3 ? tr(R.string.silent_remote) :
+                        tr(R.string.retry));
                 }
             } catch (Exception | LinkageError e) {
-                if (!cancelled) listener.failed("Микрофон или распознавание недоступны");
+                if (!cancelled) listener.failed(tr(R.string.speech_unavailable));
             } finally {
                 if (mic != null) mic.release();
                 if (rec != null) rec.close();

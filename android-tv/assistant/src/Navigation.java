@@ -6,10 +6,10 @@ import java.util.regex.Pattern;
 /** Per-request limits, including steps proposed by the model while recovering from a failed action. */
 final class Navigation {
     static final int LIMIT=18;
-    private static final Pattern AUDIO=Pattern.compile("(?iu)звук|слыш|говор|сказа|сказал|произн|прозвуч|обсуж|разговор|поют|играет|звучит|музык|песн|послуш|прослуш|переве|перевод|реч[ьи]|аудио|реплик|язык|диалог|о ч[её]м|что происходит|что там происходит|sound|listen|hear|speak|said|saying|audio|translate|song|music|what.s happening");
+    private static final Pattern AUDIO=Pattern.compile("(?iu)звук|слыш|говор|сказа|сказал|произн|прозвуч|обсуж|разговор|поют|играет|звучит|музык|песн|послуш|прослуш|переве|перевод|реч[ьи]|аудио|реплик|язык|диалог|о ч[её]м|что происходит|что там происходит|sound|listen|hear|speak|said|saying|audio|translate|song|music|what.s happening|what is happening|what did (?:they|he|she|you) (?:just )?say|dialogue|what are they talking about");
     static boolean soundRequested(String q){
         String s=q.toLowerCase(Locale.ROOT);
-        return AUDIO.matcher(s).find()&&!s.matches(".*(?:без звука|не слушай|не передавай|не отправляй|только картин|только изображ|только кадр|no audio|without (?:audio|sound)).*");
+        return AUDIO.matcher(s).find()&&!s.matches(".*(?:без звука|не слушай|не передавай|не отправляй|только картин|только изображ|только кадр|no audio|no sound|(?:don.t|do not) (?:listen|send|use|capture)|without (?:audio|sound)|picture only|images only).*");
     }
     static boolean cancel(String delta){
         String s=Recall.norm(delta);

@@ -82,11 +82,11 @@ class AudioTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(audio.tv_control,'run',side_effect=[b'',b'active=true\n state=PlaybackState {state=PAUSED(2)']) as run:
             await asyncio.wait_for(audio.first_done(audio.execute(client,gateway,['adb'],commands),done.wait()),1)
             self.assertEqual(run.await_args_list[0].args, ('adb','shell','cmd','media_session','dispatch','pause'))
-        self.assertEqual(json.loads(gateway.send.await_args.args[0])['result'],'На паузе')
+        self.assertEqual(json.loads(gateway.send.await_args.args[0])['result'],'Paused')
 
     async def test_actions_are_fixed(self):
         with patch.object(audio.tv_control,'run') as run:
-            self.assertEqual(await audio.tv_control.action(['adb'],'pause; reboot'),'Команда недоступна')
+            self.assertEqual(await audio.tv_control.action(['adb'],'pause; reboot'),'Command unavailable')
             run.assert_not_called()
 
     async def test_abort_discards_buffer(self):

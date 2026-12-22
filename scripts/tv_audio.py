@@ -1,5 +1,6 @@
 """On-demand sound for tv-screen.py. Nothing is written to a recording."""
 import asyncio
+from tv_language import message as ui_text
 import contextlib
 import hashlib
 import json
@@ -131,7 +132,7 @@ async def microphone(device, client, pending):
             if i == 0:
                 await send(client, recording=True)
             if pending.full():
-                await send(client, error='Нет соединения. Микрофон выключен, буфер очищен.')
+                await send(client, error=ui_text('offline'))
                 return
             pending.put_nowait(chunk)
             samples = memoryview(chunk).cast('h')
@@ -145,7 +146,7 @@ async def microphone(device, client, pending):
                 await send(client, level=level, voice=consecutive>=2)
             i += 1
     except (asyncio.IncompleteReadError, TimeoutError):
-        await send(client, error='Нет сигнала от микрофона. Выберите другой вход Windows.')
+        await send(client, error=ui_text('no_signal'))
     finally:
         await end_process(proc)
 
@@ -186,7 +187,7 @@ async def execute(client, gateway, adb, commands):
         try:
             result = await asyncio.wait_for(tv_control.action(adb, name), 3.5)
         except TimeoutError:
-            result = 'Android TV не подтвердил команду'
+            result = ui_text('unverified')
         await send(gateway, result=result)
         await send(client, result=result)
 
@@ -248,7 +249,7 @@ class AudioServer:
         route = client.request.path[len(self.prefix):]
         lock = self.locks[route]
         if lock.locked():
-            return await send(client, error='Этот источник уже включён в другой вкладке.')
+            return await send(client, error=ui_text('busy'))
         async with lock:
             try:
                 if route == 'playback':
@@ -264,12 +265,12 @@ class AudioServer:
             except Exception as exc:
                 if isinstance(exc, ConnectionClosed) and client.close_code is not None:
                     return
-                message = 'Потеряна связь с приложением Luma на Android TV.'
+                message = ui_text('connection_lost')
                 if route == 'playback':
-                    message = 'Звук ТВ недоступен. Включите его ещё раз.'
+                    message = ui_text('unavailable')
                 elif isinstance(exc, sp.SubprocessError):
-                    message = 'Нет связи с Android TV по ADB.'
+                    message = ui_text('no_adb')
                 elif isinstance(exc, TimeoutError):
-                    message = 'Истекло время ожидания. Микрофон выключен.'
+                    message = ui_text('timeout')
                 with contextlib.suppress(ConnectionClosed):
                     await send(client, error=message)

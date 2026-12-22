@@ -1,5 +1,6 @@
 """Android TV captions over a temporary adb socket and fixed, named TV actions."""
 import asyncio
+from tv_language import message as ui_text
 import contextlib
 from datetime import datetime
 import json
@@ -77,7 +78,7 @@ async def connect_box(adb,mode='talk'):
                 await run(*adb, 'forward', '--remove', f'tcp:{port}')
 
 
-MEDIA = {'pause': 'Пауза', 'play': 'Воспроизведение', 'next': 'Следующее', 'previous': 'Предыдущее'}
+MEDIA = ('pause', 'play', 'next', 'previous')
 KEYS = {'home': 'HOME', 'back': 'BACK', 'left': 'DPAD_LEFT', 'right': 'DPAD_RIGHT',
         'up': 'DPAD_UP', 'down': 'DPAD_DOWN', 'louder': 'VOLUME_UP', 'quieter': 'VOLUME_DOWN',
         'settings': 'SETTINGS'}
@@ -102,26 +103,26 @@ async def action(adb, name):
                     state = await shell('dumpsys media_session | grep -E "active=|state=PlaybackState" | head -10')
                     match = re.search(r'active=true\s+state=PlaybackState \{state=(\w+)', state)
                     if match and match[1] == expected:
-                        return 'На паузе' if name == 'pause' else 'Воспроизведение продолжается'
-                return 'Команда отправлена, проигрыватель не подтвердил изменение'
-            return MEDIA[name] + ' · команда отправлена'
+                        return ui_text('paused') if name == 'pause' else ui_text('resumed')
+                return ui_text('sent')
+            return ui_text(name) + ui_text('sent_suffix')
         if name in KEYS:
             await shell('input', 'keyevent', 'KEYCODE_' + KEYS[name])
-            return 'Нажата кнопка ' + KEYS[name]
+            return ui_text('key') + KEYS[name]
         if name in ('mute', 'unmute'):
             state = await shell('dumpsys audio | grep -A 4 -m 1 "^- STREAM_MUSIC:"')
             status = re.search(r'Muted:\s*(true|false)', state)
             if not status:
-                return 'Не удалось определить состояние звука'
+                return ui_text('unknown_volume')
             if (status[1] == 'true') != (name == 'mute'):
                 await shell('input', 'keyevent', 'KEYCODE_VOLUME_MUTE')
-            return 'Звук выключен' if name == 'mute' else 'Звук включён'
+            return ui_text('muted') if name == 'mute' else ui_text('unmuted')
         if name in APPS:
             output = await shell('am', 'start', '-a', 'android.intent.action.MAIN',
                                  '-c', 'android.intent.category.LEANBACK_LAUNCHER', '-p', APPS[name])
             if 'Error' in output or 'Starting:' not in output:
-                return 'Приложение недоступно'
-            return 'Приложение запускается'
-        return 'Команда недоступна'
+                return ui_text('unavailable_app')
+            return ui_text('opening')
+        return ui_text('unsupported')
     except (OSError, sp.SubprocessError):
-        return 'Android TV не ответил'
+        return ui_text('no_answer')

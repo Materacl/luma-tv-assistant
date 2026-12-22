@@ -11,6 +11,7 @@ import subprocess as sp
 import tempfile
 import urllib.request
 import zipfile
+import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parents[1] / 'backups'
@@ -65,6 +66,9 @@ def libs(tmp, apk):
     path = verified('https://alphacephei.com/vosk/models/' + MODEL,
                     '961d5ff98a17f4aa6de69864d0aa71fa5bac682301d2b5d17a3f24c5c99a46d4')
     apk.write(path, 'assets/ru.zip', zipfile.ZIP_STORED)
+    english = verified('https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip',
+                       '30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498')
+    apk.write(english, 'assets/en.zip', zipfile.ZIP_STORED)
     speaker = verified('https://alphacephei.com/vosk/models/vosk-model-spk-0.4.zip',
                        'a74d8f51144484813e16af689bb0f916b7a111e2347f467c4933c1166097b5a7')
     apk.write(speaker, 'assets/spk.zip', zipfile.ZIP_STORED)
@@ -84,6 +88,27 @@ def build(tmp, tests_only=False):
         sp.run(cmd, check=True, cwd=tmp)
     config = (HERE / 'res/raw/live.json').read_bytes()
     schema = json.loads(config)['session']['delegation']['responses']['tools']
+    resources = HERE / 'res'
+    def messages(folder):
+        items = ET.parse(resources / folder / 'strings.xml').getroot()
+        result = {x.get('name'): x.text for x in items}
+        assert len(result) == len(items) and all(v and v.strip('" ') for v in result.values())
+        return result
+
+    english, russian = messages('values'), messages('values-ru')
+    assert english.keys() == russian.keys()
+    assert not re.search('[\u0400-\u04ff]', ''.join(english.values()) + config.decode())
+    assert [node.get('{http://schemas.android.com/apk/res/android}name')
+            for node in ET.parse(resources / 'xml/locales.xml').getroot()] == ['en', 'ru']
+    ru = json.loads((resources / 'raw/live_ru.json').read_bytes())
+    def contract(obj):
+        if isinstance(obj, dict):
+            return {k: contract(v) for k, v in obj.items() if k not in ('description', 'instructions')}
+        if isinstance(obj, list):
+            return [contract(v) for v in obj]
+        return obj
+    assert contract(json.loads(config)) == contract(ru), 'Live tool contracts must match in both languages'
+    print(f'{len(english)} matched translations and both Live configurations OK', flush=True)
     screen_source = (HERE / 'src/TvScreen.java').read_text(encoding='utf-8')
     names = re.search(r'TOOLS\s*=\s*Set\.of\((.*?)\);', screen_source, re.S)
     assert names and {t['name'] for t in schema} == {'control_tv', 'memory', 'personal_context', *re.findall(r'"([a-z_]+)"', names[1])}
@@ -96,7 +121,7 @@ def build(tmp, tests_only=False):
     java, javac = (JAVA / (t + EXE) for t in ('java', 'javac'))
     aapt, align = (TOOLS / (t + EXE) for t in ('aapt2', 'zipalign'))
     run(javac, '--release', '11', '-encoding', 'UTF-8', '-d', tmp,
-        HERE / 'src/Commands.java', HERE / 'tests/CommandsTest.java',
+        HERE / 'src/Commands.java', HERE / 'tests/CommandsTest.java', HERE / 'tests/EnglishTest.java',
         HERE / 'src/Conversation.java', HERE / 'tests/ConversationTest.java',
         HERE / 'src/AudioPacer.java', HERE / 'src/RemotePcm.java', HERE / 'tests/RemoteAudioTest.java',
         HERE / 'src/FrameCheck.java', HERE / 'src/ScreenPolicy.java', HERE / 'tests/ScreenPolicyTest.java',
@@ -110,13 +135,14 @@ def build(tmp, tests_only=False):
     run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.ScreenPolicyTest')
     run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.AssistantTest')
     run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.ProfilesTest')
+    run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.EnglishTest')
     if tests_only:
         semantic = runpy.run_path(str(HERE / 'semantic_model.py'))
         vocab = verified(semantic['VOCAB'], semantic['VOCAB_SHA'], filename='rubert-tiny2-vocab.txt')
         run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.RecallSearchTest', vocab)
         return
     run(aapt, 'compile', '--dir', HERE / 'res', '-o', 'res.zip')
-    run(aapt, 'link', '-I', PLATFORM, '--manifest', HERE / 'AndroidManifest.xml', '-o', 'app.apk', 'res.zip')
+    run(aapt, 'link', '-I', PLATFORM, '--manifest', HERE / 'AndroidManifest.xml', '--java', tmp / 'generated', '-o', 'app.apk', 'res.zip')
     with zipfile.ZipFile(tmp / 'app.apk', 'a') as apk:
         jars = libs(tmp, apk)
     run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.RecallSearchTest', DEPS / 'rubert-tiny2-vocab.txt')
@@ -125,7 +151,7 @@ def build(tmp, tests_only=False):
     classes.mkdir()
     dex.mkdir()
     run(javac, '--release', '11', '-encoding', 'UTF-8', '-cp', cp, '-d', classes,
-        *sorted((HERE / 'src').glob('*.java')))
+        *sorted((HERE / 'src').glob('*.java')), *sorted((tmp / 'generated').rglob('R.java')))
     run(java, '-cp', TOOLS / 'lib/d8.jar', 'com.android.tools.r8.D8', '--min-api', '33',
         '--lib', PLATFORM, '--output', dex, *sorted(classes.rglob('*.class')), *jars)
     with zipfile.ZipFile(tmp / 'app.apk', 'a') as apk:
@@ -158,7 +184,7 @@ def build(tmp, tests_only=False):
         assert apk.read('res/raw/live.json') == config
         assert not any(re.search(rb'sk-proj-[a-zA-Z0-9_-]{45,}', apk.read(n))
                        for n in apk.namelist() if n.endswith(('.dex', '.json', '.xml')))
-        assert {'classes.dex', 'assets/ru.zip', 'assets/spk.zip', 'lib/arm64-v8a/libvosk.so',
+        assert {'classes.dex', 'assets/ru.zip', 'assets/en.zip', 'assets/spk.zip', 'lib/arm64-v8a/libvosk.so',
                 'assets/ru-sentence.onnx', 'assets/ru-vocab.txt', 'lib/arm64-v8a/libonnxruntime.so',
                 'lib/arm64-v8a/libonnxruntime4j_jni.so',
                 'lib/arm64-v8a/libjnidispatch.so'} <= set(apk.namelist())

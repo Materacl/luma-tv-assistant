@@ -38,7 +38,7 @@ final class YouTubeProfiles {
         return SUBJECT.matcher(q).find()&&CHANGE.matcher(q).find()&&!keepCurrent(q);
     }
     static boolean keepCurrent(String q){
-        return q.matches(".*(?:без смены профиля|не меняй профиль|не переключай профиль|оставь текущий профиль|на текущем профиле|keep (?:this|the current) profile).*");
+        return q.matches(".*(?:без смены профиля|не меняй профиль|не переключай профиль|оставь текущий профиль|на текущем профиле|keep (?:this|the current) profile|on (?:this|the current) profile|without switching profiles).*");
     }
     static boolean own(String phrase){
         String s=Recall.norm(phrase);
@@ -52,7 +52,7 @@ final class YouTubeProfiles {
     static boolean playback(String phrase,boolean youtubeAction){
         String s=Recall.norm(phrase);
         if(mentions(s)||NEGATIVE.matcher(s).find()||OTHER.matcher(s).find()
-            ||s.matches(".*(?:пауз|громк|тише|звук|субтитр|продолж|перемот|профил|коди|silo|сил[оа] |телевизор|без смены|не меняй|на текущем|без переключения).*"))return false;
+            ||s.matches(".*(?:пауз|громк|тише|звук|субтитр|продолж|перемот|профил|коди|silo|сил[оа] |телевизор|без смены|не меняй|на текущем|без переключения|pause|resume|volume|subtitles|rewind|without switching).*"))return false;
         if(!s.matches(".*(?:^| )(?:включ[а-я]*|запусти[а-я]*|постав[а-я]*|откро[а-я]*|play|start)(?: |$).*"))return false;
         return s.matches(".*(?:ютуб|ютьюб|youtube|you tube|видео|ролик|музык|клип|песн|трек|плейлист|сказк|мульт|концерт|video|music|song|playlist).*")
             ||youtubeAction&&s.matches(".*(?:^| )(?:включи|поставь|запусти|play) .+");

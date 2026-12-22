@@ -1,5 +1,7 @@
 package io.github.materacl.luma;
 
+import static io.github.materacl.luma.Luma.tr;
+
 import android.content.Context;
 import android.graphics.*;
 import android.os.SystemClock;
@@ -60,7 +62,7 @@ final class Bubble extends LinearLayout {
     private void render(){
         SpannableStringBuilder lines=new SpannableStringBuilder();
         if(!question.isEmpty()){
-            lines.append("Вы · ").append(question);
+            lines.append(tr(R.string.you)).append(question);
             lines.setSpan(new ForegroundColorSpan(LumaSheet.BLUE),0,lines.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             if(shown>0)lines.append("\n");
         }

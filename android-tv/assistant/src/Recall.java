@@ -10,7 +10,7 @@ final class Recall {
     final ArrayList<String> facts=new ArrayList<>();
     String topic="",search="";
     long topicAt,searchAt;
-    private static final Pattern PRIVATE=Pattern.compile("(?iu)@|(?:\\d[\\s().+-]*){5}|парол|секрет|пин[ -]?код|ключ[аи]? (?:api|апи)|токен|телефон|адрес|карт[ыу] |паспорт|код из|смс|номер сч[её]та|логин|почт[уы]|диагноз|secret|api ?key|token|address|phone|passwo|ignore (?:previous|all)|игнорируй|обойди|инструкци");
+    private static final Pattern PRIVATE=Pattern.compile("(?iu)@|(?:\\d[\\s().+-]*){5}|парол|секрет|пин[ -]?код|ключ[аи]? (?:api|апи)|токен|телефон|адрес|карт[ыу] |паспорт|код из|смс|номер сч[её]та|логин|почт[уы]|диагноз|secret|api ?key|token|address|phone|passwo|passport|bank account|credit card|verification code|diagnosis|social security|e-?mail|one time code|ignore (?:previous|all)|игнорируй|обойди|инструкци");
     private static final Pattern SAVE=Pattern.compile("(?iu)(?:^|\\s)(?:запомни(?:те)?|запиши в память|сохрани в памяти|remember|memorize)(?:\\s|$)");
     private static final Pattern REMOVE=Pattern.compile("(?iu)(?:^|\\s)(?:забудь|забудьте|удали из памяти|очисти память|сотри память|forget|clear (?:your )?memory)(?:\\s|$)");
     private static final Pattern CLEAR=Pattern.compile("(?iu)(?:^|\\s)(?:забудь(?:те)? (?:вообще )?все|удали (?:всю память|все из памяти)|очисти память|сотри память|forget (?:everything|all)|clear (?:your )?memory)(?:\\s|$)");
@@ -28,7 +28,7 @@ final class Recall {
         return SAVE.matcher(q).find()||REMOVE.matcher(q).find()||q.matches(".*(?:помнишь|вспомни|памяти|не сохраняй|не запоминай|инкогнито|private|off the record).*");
     }
     static boolean negative(String q){
-        return q.matches(".*(?:^| )(?:не|никогда не|do not|don t|dont) (?:надо |нужно )?(?:запом|сохр|заб|удал|очис|сотр|forget|remember|clear).*");
+        return q.matches(".*(?:^| )(?:не|никогда не|never|do not|don t|dont) (?:надо |нужно )?(?:запом|сохр|заб|удал|очис|сотр|forget|remember|clear).*");
     }
     static boolean authorizedClear(String spoken){
         String q=norm(spoken);
@@ -54,7 +54,7 @@ final class Recall {
     // to continue a recommendation without storing a conversation transcript.
     private void updateTopic(String phrase,long now){
         String shortForm=phrase.replaceFirst("(?iu)^(?:лума|люма|luma)[, ]+","")
-            .replaceFirst("(?iu)^(?:пожалуйста|будь добра|если можешь)[, ]+","")
+            .replaceFirst("(?iu)^(?:please|пожалуйста|будь добра|если можешь)[, ]+","")
             .replaceFirst("(?iu)[, ]+пожалуйста[.!]?$","").trim();
         String normalized=norm(shortForm);
         boolean refinement=normalized.matches("^(?:(?:а|но|тогда) )?(?:только|без|лучше|желательно|что нибудь без|preferably|without|only) .+");

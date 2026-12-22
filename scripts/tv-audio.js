@@ -52,7 +52,7 @@
     if (!context) context = new AudioContext({latencyHint:"interactive"});
     if (context.state !== "running") context.resume().catch(() => {
       stopAll();
-      $("audioError").textContent = "Не удалось включить аудиовыход на ПК.";
+      $("audioError").textContent = "{{no_output}}";
     });
   }
   function soundOff(error = "") {
@@ -62,7 +62,7 @@
     current.ws.close();
     current.stop();
     $("sound").setAttribute("aria-pressed","false");
-    $("soundText").textContent = "Звук ТВ";
+    $("soundText").textContent = "{{sound}}";
     $("audioError").textContent = error;
   }
   function soundOn() {
@@ -73,21 +73,21 @@
     tv.gain.gain.value = volume();
     $("audioError").textContent = "";
     $("sound").setAttribute("aria-pressed","true");
-    $("soundText").textContent = "Включаю…";
+    $("soundText").textContent = "{{starting}}";
     let lastAudible = performance.now(), label = "";
     ws.onmessage = ({data}) => {
       if (tv?.ws !== ws) return;
       if (typeof data === "string") return soundOff(JSON.parse(data).error);
       const now = performance.now();
       if (tv.play(data) > .0003) lastAudible = now;
-      const next = call ? "Приглушён" : now - lastAudible > 3600 ? "Тишина" : "Звук ТВ";
+      const next = call ? "{{dimmed}}" : now - lastAudible > 3600 ? "{{quiet}}" : "{{sound}}";
       if (next !== label) $("soundText").textContent = label = next;
     };
     ws.onclose = () => {
-      if (tv?.ws === ws) soundOff("Поток звука ТВ прервался. Включите звук ещё раз.");
+      if (tv?.ws === ws) soundOff("{{audio_retry}}");
     };
   }
-  function hangUp(message = "Микрофон выключен") {
+  function hangUp(message = "{{mic_off}}") {
     if (!call) return;
     const current = call;
     call = null;
@@ -102,7 +102,7 @@
     $("meter").firstElementChild.style.transform = "scaleX(0)";
     $("mic").disabled = false;
     $("talk").setAttribute("aria-pressed","false");
-    $("talkText").textContent = "Говорить с Luma";
+    $("talkText").textContent = "{{talk}}";
     $("liveStatus").textContent = message;
   }
   function line(speaker, delta, fresh = false) {
@@ -112,7 +112,7 @@
     if (!row || row.dataset.speaker !== speaker || fresh) {
       row = document.createElement("div");
       row.dataset.speaker = speaker;
-      row.textContent = ({user:"Вы · ", luma:"Luma · ", action:"ТВ · ", notice:""})[speaker];
+      row.textContent = ({user:"{{you}}", luma:"Luma · ", action:"{{tv}}", notice:""})[speaker];
       box.append(row);
       if (speaker === "user") call.question = row;
       if (box.childElementCount > 16) box.firstElementChild.remove();
@@ -135,18 +135,18 @@
     mix();
     $("mic").disabled = true;
     $("words").textContent = "";
-    $("liveStatus").textContent = "Включаю микрофон…";
+    $("liveStatus").textContent = "{{start_mic}}";
     $("talk").setAttribute("aria-pressed","true");
-    $("talkText").textContent = "Завершить";
-    call.guard = setTimeout(() => hangUp("Долгое подключение. Повторите попытку."), 28000);
+    $("talkText").textContent = "{{end}}";
+    call.guard = setTimeout(() => hangUp("{{slow}}"), 28000);
     const status = () => {
       if (call?.ws !== ws || !call.since) return;
       const seconds = Math.floor((performance.now() - call.since) / 1000);
-      const state = !call.online ? "Слушаю · подключаюсь" : call.replying ? "Luma отвечает" :
-        !call.heard && seconds > 5 ? "Тихо · проверьте микрофон" : "Слушаю";
-      const elapsed = Math.floor(seconds/60) + " мин " + seconds%60 + " с";
+      const state = !call.online ? "{{connecting}}" : call.replying ? "{{answering}}" :
+        !call.heard && seconds > 5 ? "{{mic_quiet}}" : "{{listen}}";
+      const elapsed = Math.floor(seconds/60) + "{{minutes}}" + seconds%60 + "{{seconds}}";
       $("liveStatus").textContent = call.left <= 5 && !call.replying
-        ? "Тишина · отключусь через " + call.left + " с" : state + (seconds >= 60 ? " · " + elapsed : "");
+        ? "{{idle}}" + call.left + "{{seconds}}" : state + (seconds >= 60 ? " · " + elapsed : "");
     };
     ws.onopen = () => {
       if (call?.ws !== ws || document.hidden) { ws.close(); return }
@@ -199,7 +199,7 @@
       if (msg.text) line("luma",msg.text);
     };
     ws.onclose = () => {
-      if (call?.ws === ws) hangUp(call.online ? "Сеанс завершён. Микрофон выключен." : "Не удалось подключиться к Luma на Android TV.");
+      if (call?.ws === ws) hangUp(call.online ? "{{ended}}" : "{{no_luma}}");
     };
   }
   function stopAll() {
@@ -224,9 +224,9 @@
     });
     if (!config.microphones.length) {
       $("mic").hidden = true;
-      $("liveStatus").textContent = "Windows не нашла микрофон";
+      $("liveStatus").textContent = "{{no_mic}}";
     }
-    $("summary").textContent = "Говорите сразу после нажатия. Luma передаёт голос в OpenAI. Для работы с экраном по запросу передаются подписи и отдельные кадры. Через 15 секунд тишины или по Esc разговор завершится.";
+    $("summary").textContent = "{{summary}}";
     $("sound").onclick = () => tv ? soundOff() : soundOn();
     $("volume").oninput = mix;
     $("talk").onclick = event => {
@@ -240,5 +240,5 @@
     window.addEventListener("keydown", e => {if (e.key === "Escape") hangUp()});
     sync();
   }
-  init().catch(() => {$("audioError").textContent = "Не удалось загрузить параметры звука."});
+  init().catch(() => {$("audioError").textContent = "{{audio_config}}"});
 })();

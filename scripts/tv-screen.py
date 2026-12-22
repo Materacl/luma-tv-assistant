@@ -11,6 +11,7 @@ import struct
 import subprocess as sp
 import threading
 import time
+import tv_language
 
 ROOT = Path(__file__).resolve().parents[1]
 ADB = shutil.which('adb') or str(ROOT / 'backups/tv-sdk/platform-tools/adb.exe')
@@ -81,9 +82,9 @@ class Viewer(http.server.BaseHTTPRequestHandler):
         self.connection.settimeout(6)
         action = self.path[len(prefix):]
         if not action:
-            return self.send_data('text/html; charset=utf-8', HTML.read_bytes())
+            return self.send_data('text/html; charset=utf-8', tv_language.asset(HTML))
         if action == 'audio.js':
-            return self.send_data('text/javascript; charset=utf-8', HTML.with_name('tv-audio.js').read_bytes())
+            return self.send_data('text/javascript; charset=utf-8', tv_language.asset(HTML.with_name('tv-audio.js')))
         if action == 'sound' and self.headers.get('X-Luma-View') == '1':
             config = {'origin': audio_origin, 'microphones': audio.devices if audio else []}
             return self.send_data('application/json', json.dumps(config).encode())
@@ -110,7 +111,9 @@ if __name__ == '__main__':
     parser.add_argument('--minutes', default=90, type=int)
     parser.add_argument('--port', type=int, default=0)
     parser.add_argument('--audio', action='store_true', help='Enable on-demand TV audio and PC microphone sessions')
+    parser.add_argument('--language', choices=('en','ru'), default='en', help='Viewer language (default: en)')
     args = parser.parse_args()
+    tv_language.language = args.language
     if not args.serial.strip() or args.serial.startswith('-'):
         parser.error('Invalid device serial')
     adb = [ADB, '-s', args.serial]
