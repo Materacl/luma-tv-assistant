@@ -121,6 +121,7 @@ def build(tmp, tests_only=False):
     java, javac = (JAVA / (t + EXE) for t in ('java', 'javac'))
     aapt, align = (TOOLS / (t + EXE) for t in ('aapt2', 'zipalign'))
     run(javac, '--release', '11', '-encoding', 'UTF-8', '-d', tmp,
+        HERE / 'src/OrbMotion.java', HERE / 'tests/OrbMotionTest.java',
         HERE / 'src/Palette.java', HERE / 'tests/PaletteTest.java',
         HERE / 'src/Commands.java', HERE / 'tests/CommandsTest.java', HERE / 'tests/EnglishTest.java',
         HERE / 'src/Conversation.java', HERE / 'tests/ConversationTest.java',
@@ -130,6 +131,7 @@ def build(tmp, tests_only=False):
         HERE / 'src/YouTubeProfiles.java', HERE / 'src/VoiceMatch.java', HERE / 'src/People.java',
         HERE / 'src/WordPiece.java', HERE / 'src/RecallSearch.java', HERE / 'tests/RecallSearchTest.java',
         HERE / 'tests/AssistantTest.java', HERE / 'tests/ProfilesTest.java')
+    run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.OrbMotionTest')
     run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.PaletteTest')
     run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.CommandsTest')
     run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.ConversationTest')

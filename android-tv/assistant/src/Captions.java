@@ -154,6 +154,7 @@ public final class Captions extends Service {
         }
         public void transcript(String delta){emit("text",delta);draw(()->bubble.output(delta));}
         public void progress(String label){emit("warning",label);draw(()->bubble.hint(label));}
+        public void playback(float level){draw(()->bubble.playback(level));}
         public void pcm(byte[] data){write(-data.length,data);}
         public void quiet(int left){emit("quiet",left);}
         public void failed(String reason){emit("error",reason);close();}

@@ -76,6 +76,7 @@ figure { min-width: 0 }
 .conversation {
   position: absolute;
   bottom: 8%;
+  height: 13cqw;
   left: 5%;
   display: flex;
   align-items: center;
@@ -83,7 +84,7 @@ figure { min-width: 0 }
   width: 90%;
   font: 400 3.42cqw/1.26 var(--font-demo);
 }
-canvas { display: block; width: 13.6cqw; flex-shrink: 0; border-radius: 50% }
+canvas { display: block; width: 13cqw; flex-shrink: 0; border-radius: 50% }
 canvas:not([data-ready]) { background: linear-gradient(var(--color-disc) 25%, var(--color-mist) 76%) }
 .speech {
   color: var(--color-reply);
@@ -112,7 +113,20 @@ button {
   cursor: pointer;
   transition: transform var(--dur-fast) var(--ease-out);
 }
-.tools button { padding: 0 }
+.tools button, #motion { padding: 0 }
+#motion {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--space-sm);
+  border-radius: 50%;
+  color: var(--color-text);
+  background: var(--color-night);
+}
+#motion .play, #motion.paused .stop { display: none }
+#motion.paused .play { display: block }
+@media (hover: hover) {
+  .stage:not(:hover) #motion:not(:focus-visible):not(.paused) { opacity: 0 }
+}
 button:hover { color: var(--color-text); background: var(--color-key) }
 button[aria-pressed=true] { color: var(--color-link); background: var(--color-key) }
 figcaption { margin-top: 12px; min-height: 3.2em; text-wrap: pretty }

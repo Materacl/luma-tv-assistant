@@ -33,6 +33,7 @@ final class Live extends WebSocketListener {
         void failed(String message);
         default void setup(String name){}
         default void pcm(byte[] data){}
+        default void playback(float level){}
         default void quiet(int secondsLeft){}
         default void progress(String label){}
     }
@@ -443,6 +444,9 @@ final class Live extends WebSocketListener {
             }else current.cancel();
         }
     }
+    private void playbackLevel(double energy){
+        if(energy>95)listener.playback((float)Math.min(1,Math.sqrt(energy/3400)));
+    }
     private void play() {
         AudioTrack track=null;
         try {
@@ -456,7 +460,10 @@ final class Live extends WebSocketListener {
             while (!closed) {
                 byte[] b=audio.poll(100,TimeUnit.MILLISECONDS);
                 if(flush){flush=false;track.pause();track.flush();track.play();}
-                if (b!=null && !closed) track.write(b,0,b.length);
+                if(b!=null&&!closed){
+                    int written=track.write(b,0,b.length);
+                    if(written>1&&!closed&&!flush)playbackLevel(rms(b,written));
+                }
             }
         } catch (RuntimeException | InterruptedException e) {
             if (!closed) listener.failed(tr(R.string.no_audio));
@@ -484,8 +491,12 @@ final class Live extends WebSocketListener {
                 case "session.output_audio.delta":{
                     byte[] pcm=Base64.decode(data.getString("delta"),Base64.DEFAULT);
                     // The service sends silence between turns. Silence must not reset the idle clock.
-                    if(rms(pcm,pcm.length)>95)flow.touch(now());
-                    if(desktop)listener.pcm(pcm);
+                    double energy=rms(pcm,pcm.length);
+                    if(energy>95)flow.touch(now());
+                    if(desktop){
+                        listener.pcm(pcm);
+                        playbackLevel(energy);
+                    }
                     else if(!audio.offer(pcm))fail(tr(R.string.audio_delay));
                     break;
                 }

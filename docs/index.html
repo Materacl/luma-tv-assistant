@@ -30,6 +30,12 @@
       </div>
       <figure aria-label="Interactive preview of Luma">
         <div class="stage">
+          <button type="button" id="motion" aria-label="Pause animation" hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path class="stop" d="M6 4h4v16H6zM14 4h4v16h-4z"/>
+              <path class="play" d="M6 3l14 9-14 9Z"/>
+            </svg>
+          </button>
           <div class="conversation" aria-hidden="true">
             <canvas width="144" height="144"></canvas>
             <div class="speech"><span>You · Play some music for work.</span><strong>Playing your favorite jazz.</strong></div>

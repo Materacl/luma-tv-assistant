@@ -5,7 +5,7 @@
 Download the ARM64 APK and `SHA256SUMS.txt` from the [latest release](https://github.com/Materacl/luma-tv-assistant/releases/latest). Compare the APK’s SHA-256 digest with the entry for that file. For example, on Windows use PowerShell.
 
 ~~~powershell
-Get-FileHash .\Luma-1.7-arm64-v8a.apk -Algorithm SHA256
+Get-FileHash .\Luma-1.7.1-arm64-v8a.apk -Algorithm SHA256
 ~~~
 
 Open the APK in a file manager on the TV. To install from a trusted computer instead, use [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools). Connect your TV and approve debugging on the device. Replace `SERIAL` below with the identifier in the first column of `adb devices`.
@@ -14,7 +14,7 @@ Open the APK in a file manager on the TV. To install from a trusted computer ins
 adb devices
 adb -s SERIAL shell getprop ro.build.version.sdk
 adb -s SERIAL shell getprop ro.product.cpu.abilist
-adb -s SERIAL install -r Luma-1.7-arm64-v8a.apk
+adb -s SERIAL install -r Luma-1.7.1-arm64-v8a.apk
 ~~~
 
 Check for SDK 33 or higher and `arm64-v8a` in the ABI list. Updates require the same signing certificate. If Android reports a signature mismatch, check the origin of both builds. Uninstalling erases local data, including enrolled profiles.

@@ -61,6 +61,7 @@ public final class Handset extends Service {
         live=new Live(this,false,new Live.Listener(){
             public void ready(){post(()->{ui.removeCallbacks(timeout);bubble.say(tr(R.string.listening));});}
             public void input(String s,boolean fresh,boolean cut){post(()->bubble.input(s,fresh));}
+            public void playback(float level){post(()->bubble.playback(level));}
             public void transcript(String s){post(()->bubble.output(s));}
             public void progress(String label){post(()->bubble.hint(label));}
             public void setup(String seed){post(()->{

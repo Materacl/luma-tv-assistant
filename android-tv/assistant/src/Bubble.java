@@ -34,7 +34,9 @@ final class Bubble extends LinearLayout {
         super(ctx);
         setOrientation(HORIZONTAL); setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         setClipToPadding(false); setClipChildren(false);
-        orb=new Orb(ctx); addView(orb,dp(76),dp(76));
+        orb=new Orb(ctx);
+        LayoutParams disc=new LayoutParams(dp(76),dp(76));
+        disc.gravity=Gravity.BOTTOM;addView(orb,disc);
         text=new TextView(ctx);
         text.setTextColor(colors.ink); text.setTextSize(19);
         text.setPadding(dp(17),dp(11),dp(17),dp(12)); text.setMaxLines(6);
@@ -50,7 +52,9 @@ final class Bubble extends LinearLayout {
             .setInterpolator(new DecelerateInterpolator(1.7f)).start();
     }
     void level(float power){orb.power=power;}
+    void playback(float level){orb.motion.playback(level,SystemClock.uptimeMillis());}
     void listen(boolean preview){
+        orb.motion.interrupt();
         removeCallbacks(write);text.animate().cancel();text.setVisibility(GONE);
         target="";question="";answering=false;shown=0;text.setText("");orb.demo=preview;
     }
@@ -102,51 +106,83 @@ final class Bubble extends LinearLayout {
     }
     @Override protected void onDetachedFromWindow(){removeCallbacks(write);super.onDetachedFromWindow();}
 
-    // Two moving cloud layers inside the disc. Only their amplitude follows the microphone.
+    // The disc stays still. Voice moves the mist rather than the view bounds.
     private static final String SKY =
-        "uniform float diameter; uniform float clock; uniform float voice;"+
-        "float hash(float2 p){float3 p3=fract(p.xyx*float3(.1031,.1030,.0973));"+
-        "p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}"+
-        "float noise(float2 p){float2 i=floor(p);float2 f=fract(p);f=f*f*(3.-2.*f);"+
-        "return mix(mix(hash(i),hash(i+float2(1,0)),f.x),mix(hash(i+float2(0,1)),hash(i+float2(1,1)),f.x),f.y);}"+
-        "float cloud(float2 p){float a=.51;float v=0.;for(int i=0;i<5;i++){"+
-        "v+=a*noise(p);p=float2(1.6*p.x+1.25*p.y,-1.25*p.x+1.6*p.y)+float2(3.2,6.1);a*=.5;}return v;}"+
-        "half4 main(float2 pos){float2 u=pos/diameter;float r=length(u-.5)*2.;"+
-        "float t=clock;float w=.56+.065*sin(4.4*u.x-1.6+t*.96)+.032*sin(9.*u.x+t*.7)-voice*.15;"+
-        "float n=cloud(u*float2(5.,6.)+float2(-t*.28,t*.09));"+
-        "float b=cloud(u*float2(9.,10.)+float2(t*.31,-t*.16));"+
-        "float y=u.y-w+.21*(n-.48)+.09*(b-.48);"+
-        "float3 color=mix(float3(.19,.36,.89),float3(.37,.56,.98),smoothstep(.0,.63,u.y));"+
-        "float3 fog=mix(float3(.76,.83,1.),float3(.99,.995,1.),smoothstep(.04,.31,y+.24*(b-.5)));"+
-        "color=mix(color,fog,.79*smoothstep(-.17,.23,y)+.21*smoothstep(-.04,.04,y));"+
-        "color=mix(color,float3(.77,.83,.98),smoothstep(.69,1.08,u.y)*.86);"+
-        "color+=.026*(b-.5)+.045*(1.-r)-.023*r*r;return half4(color,1.);}";
+        "uniform float diameter;\n"+
+        "uniform float turn;\n"+
+        "uniform float voice;\n"+
+        "uniform shader field;\n"+
+        "float fog(float x,float y){return float(field.eval(float2(x+.5,y+.5)).a)-.5;}\n"+
+        "half4 main(float2 pos){\n"+
+        "    float2 uv=pos/diameter;\n"+
+        "    float u=uv.x, v=uv.y;\n"+
+        "    float phase=turn*6.2831853, drift=turn*256.;\n"+
+        "    float swell=sin(4.65*u-1.32-phase);\n"+
+        "    float curl=sin(7.*u+.45+2.*phase);\n"+
+        "    float crest=.569+.052*swell+.014*curl-voice*(.104-.057*curl);\n"+
+        "    float trough=.722+.05*sin(5.8*u+.33+phase)+.027*cos(8.15*u-1.-2.*phase)-voice*.045;\n"+
+        "    float light=4.*cos(3.2*u-.75+phase);\n"+
+        "    float rim=.5+.5*cos(7.5*u-3.9+phase);\n"+
+        "    float h=v-crest;\n"+
+        "    float a=fog(352.*u-drift+15.*curl+v*55.,328.*v+29.*swell+drift);\n"+
+        "    float b=fog(534.*u+drift-16.*swell+28.*a,432.*v+36.*a-22.*curl);\n"+
+        "    float soft=smoothstep(0.,.383,h+.176+.034*a);\n"+
+        "    float plume=smoothstep(0.,.217,h+.111+.267*a+.134*b);\n"+
+        "    float veil=.1+.26*smoothstep(0.,1.,.48-.65*swell+1.4*a);\n"+
+        "    float cloud=mix(soft,plume,veil);\n"+
+        "    float shade=smoothstep(0.,.236,v-trough+.132*a+.06*b)*(.58+.53*rim);\n"+
+        "    float3 blue=float3(48.,96.,229.)+float3(85.,82.,24.)*v+float3(1.,1.,.33)*light;\n"+
+        "    float3 white=float3(232.,239.,253.)-float3(34.,28.,3.)*shade;\n"+
+        "    return half4(mix(blue,white,cloud)/255.,1.);\n"+
+        "}\n";
+
+    private static final class Clouds {
+        static final Bitmap TILE=Bitmap.createBitmap(OrbMotion.texture(),OrbMotion.SIZE,OrbMotion.SIZE,
+            Bitmap.Config.ARGB_8888);
+    }
+
     static final class Orb extends View {
-        final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-        final long born=SystemClock.uptimeMillis();
+        final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.DITHER_FLAG);
+        final OrbMotion motion=new OrbMotion();
+        final Matrix transform=new Matrix();
         RuntimeShader sky;
         Shader fallback;
-        float power,smooth;
+        float power;
         boolean demo;
         Orb(Context ctx){
             super(ctx);
-            try {sky=new RuntimeShader(SKY);} catch(IllegalArgumentException ignored){}
+            try {
+                BitmapShader field=new BitmapShader(Clouds.TILE,Shader.TileMode.REPEAT,Shader.TileMode.REPEAT);
+                field.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
+                RuntimeShader shader=new RuntimeShader(SKY);
+                shader.setInputShader("field",field);
+                sky=shader;
+            }catch(IllegalArgumentException ignored){}
         }
         @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
-            fallback=new LinearGradient(0,0,0,h,new int[]{0xFF305DE3,0xFF598BF8,0xFFF9FBFF,0xFFC7D3F9},
-                new float[]{0f,.45f,.77f,1f},Shader.TileMode.CLAMP);
+            fallback=new LinearGradient(0,0,0,h,new int[]{0xff3262e6,0xff5584ef,0xffb3c9fa,0xffe6edfd,0xffc6d4fb},
+                new float[]{0f,.4f,.63f,.78f,1f},Shader.TileMode.CLAMP);
+            if(sky!=null)sky.setFloatUniform("diameter",w);
         }
         @Override protected void onDraw(Canvas c) {
-            float t=(SystemClock.uptimeMillis()-born)/1000f;
+            long now=SystemClock.uptimeMillis();
+            boolean moving=android.animation.ValueAnimator.areAnimatorsEnabled();
+            float turn=moving?OrbMotion.phase(now):0f;
             float radius=getWidth()/2f;
-            float level=demo?(float)(.36+.27*Math.sin(t*7)+.13*Math.sin(t*15)):power;
-            smooth+=(level-smooth)*.22f;
+            float level=demo?(float)(.36+.19*Math.sin(turn*31.416)+.1*Math.sin(turn*69.115)):power;
+            float voice=moving?motion.advance(now,level):0f;
             if(sky!=null&&c.isHardwareAccelerated()){
-                sky.setFloatUniform("diameter",getWidth());
-                sky.setFloatUniform("clock",t);sky.setFloatUniform("voice",smooth);p.setShader(sky);
-            }else p.setShader(fallback);
-            c.drawCircle(radius,radius,radius*(.933f+smooth*.058f+.008f*(float)Math.sin(t*2)),p);
-            postInvalidateDelayed(32);
+                sky.setFloatUniform("turn",turn);
+                sky.setFloatUniform("voice",voice);
+                p.setShader(sky);
+            }else{
+                transform.setRotate((float)Math.sin(turn*2*Math.PI)*9,radius,radius);
+                transform.postTranslate(0,-radius*.2f*voice);
+                fallback.setLocalMatrix(transform);
+                p.setShader(fallback);
+            }
+            c.drawCircle(radius,radius,radius*.95f,p);
+            if(moving&&isShown())postInvalidateOnAnimation();
         }
     }
 }

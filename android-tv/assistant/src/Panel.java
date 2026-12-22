@@ -291,6 +291,7 @@ public final class Panel extends Activity {
                 ui.removeCallbacks(liveTimeout);bubble.say(tr(R.string.listening));
             });}
             public void input(String text,boolean fresh,boolean interrupt){safe(id,()->bubble.input(text,fresh));}
+            public void playback(float level){safe(id,()->bubble.playback(level));}
             public void transcript(String text){safe(id,()->bubble.output(text));}
             public void progress(String label){safe(id,()->bubble.hint(label));}
             public void setup(String seed){safe(id,()->{stop();SpeakerSetup.open(Panel.this,seed);finish();});}

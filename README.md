@@ -11,7 +11,7 @@
 
 *The examples use scripted conversations and fictional profiles. The preview runs in your browser with the microphone off.*
 
-Press the microphone button on your remote to talk to Luma. You can pause a movie, find a video, ask about a scene or pick up a conversation from yesterday. Luma shows your words and its reply over the player. You can interrupt at any time.
+Press the microphone button on your remote to talk to Luma. You can pause a movie, find a video, ask about a scene or pick up a conversation from yesterday. Luma shows your words and its reply over the player. The clouds inside the orb move with your voice and Luma’s spoken reply. You can interrupt at any time.
 
 **[Download the ARM64 APK](https://github.com/Materacl/luma-tv-assistant/releases/latest)** · [Set up GPT-Live](docs/SETUP.md#gpt-live) · [Build from source](docs/BUILD.md) · [Release notes](docs/releases)
 
