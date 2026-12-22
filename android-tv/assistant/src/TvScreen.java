@@ -20,6 +20,7 @@ import android.util.Base64;
 import android.util.Log;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction;
+import android.view.accessibility.AccessibilityWindowInfo;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -147,7 +148,8 @@ final class TvScreen {
     private static String layout(Page page){
         StringBuilder out=new StringBuilder();
         for(Item i:page.visible)out.append(i.bounds.flattenToString()).append('|').append(i.text)
-            .append('|').append(i.node.isFocused()).append(i.node.isSelected()).append('\n');
+            .append('|').append(i.node.isFocused()).append(i.node.isSelected())
+            .append('|').append(i.node.isEditable()&&acceptsText(i.node)).append('\n');
         return out.toString();
     }
     private boolean same(Page page){
@@ -297,24 +299,78 @@ final class TvScreen {
         }
         return false;
     }
-    private String edit(Page page,int id,String text,boolean submit){
+    private static boolean acceptsText(AccessibilityNodeInfo n){
+        return n.getActionList().contains(AccessibilityAction.ACTION_SET_TEXT);
+    }
+    private static boolean selectToEdit(AccessibilityNodeInfo n){
+        return ScreenPolicy.selectToEdit(String.valueOf(n.getClassName()),n.isEditable(),
+            n.isFocusable()&&n.isClickable()&&!n.isMultiLine(),acceptsText(n),
+            n.getActionList().contains(AccessibilityAction.ACTION_IME_ENTER));
+    }
+    private boolean keyboardVisible(){
+        for(AccessibilityWindowInfo w:service.getWindows())
+            if(w.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD)return true;
+        return false;
+    }
+    // A TV editor can advertise isEditable before it offers ACTION_SET_TEXT.
+    // Revalidate the observed ID, label and bounds after focus and Select.
+    private Item readyField(int id,boolean waitForWrite)throws InterruptedException{
+        long end=now()+(waitForWrite?1700:700);
+        do{
+            Item field=item(id,current());
+            if(field==null||!field.node.isEditable())return null;
+            if(field.node.isFocused()&&(!waitForWrite||acceptsText(field.node)))return field;
+            waitUntil(now()+85);
+        }while(now()<end);
+        return null;
+    }
+    private String edit(Page page,int id,String text,boolean submit)throws InterruptedException{
         if(!ScreenPolicy.validText(text))return tr(R.string.bad_text);
         Item field=item(id,page);
-        if(field==null || !field.node.isEditable())return tr(R.string.find_field);
-        AccessibilityNodeInfo n=field.node;
-        if(!n.isFocused())n.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+        if(field==null||!field.node.isEditable())return tr(R.string.find_field);
+        if(!navigation.canEnter(text))return tr(R.string.typed_already);
         check();
-        if(!n.refresh()||!n.isVisibleToUser()||secret(n)||!n.isEditable()
-                ||!same(current())||ScreenPolicy.restricted(name(n)))return denied();
+        if(!field.node.isFocused())field.node.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+        field=readyField(id,false);
+        if(field==null)return tr(R.string.screen_changed);
+        if(selectToEdit(field.node)){
+            if(keyboardVisible())return tr(R.string.input_rejected);
+            Page fresh=current();
+            field=item(id,fresh);
+            if(field==null||!field.node.isFocused()||!field.node.isEditable())
+                return tr(R.string.screen_changed);
+            if(selectToEdit(field.node)){
+                check();
+                if(!navigation.activateEditor()||!Remote.press("ok"))return tr(R.string.key_rejected);
+                field=readyField(id,true);
+                if(field==null)return tr(R.string.input_rejected);
+            }
+        }
+        check();
+        AccessibilityNodeInfo n=field.node;
         Bundle bundle=new Bundle();
         bundle.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,text);
         if(!n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,bundle))return tr(R.string.input_rejected);
-        if(!submit)return tr(R.string.typed);
-        check();
-        if(!n.refresh()||!n.isFocused()||!same(current())||secret(n)
-                ||!text.contentEquals(n.getText()==null?"":n.getText()))return tr(R.string.sent_text);
-        return n.performAction(AccessibilityAction.ACTION_IME_ENTER.getId())?
-            tr(R.string.search_sent):tr(R.string.find_search);
+        // UI frameworks may publish the new text a few frames after accepting it.
+        long end=now()+1300;
+        do{
+            Page fresh=current();
+            if(!same(fresh))break;
+            Item updated=null;
+            for(Item i:fresh.visible)if(n.equals(i.node)){updated=i;break;}
+            if(updated==null||!updated.node.isEditable())break;
+            AccessibilityNodeInfo target=updated.node;
+            if(target.getText()!=null&&text.contentEquals(target.getText())){
+                navigation.entered(text);
+                if(!submit)return tr(R.string.typed);
+                if(!target.isFocused())return tr(R.string.sent_text);
+                check();
+                return target.performAction(AccessibilityAction.ACTION_IME_ENTER.getId())?
+                    tr(R.string.search_sent):tr(R.string.find_search);
+            }
+            waitUntil(now()+85);
+        }while(now()<end);
+        return tr(R.string.sent_text);
     }
     private String tap(Page page,int frame,int x,int y)throws Exception{
         if(!same(page)||frame!=frameId||frame<=0||x<1||y<1||x>=1000||y>=1000||picture(page,true)==null||!same(current()))
@@ -603,7 +659,6 @@ final class TvScreen {
             }
             case "type_text":
                 if(args.length()!=4)return denied();
-                if(!navigation.allow("submit:"+args.getString("text")))return tr(R.string.typed_already);
                 status=edit(p,args.getInt("id"),args.getString("text"),args.getBoolean("submit"));break;
             case "tap_screen":
                 if(args.length()!=4)return denied();

@@ -31,6 +31,10 @@ final class ScreenPolicy {
     static boolean restricted(String value){
         return sensitive(value)||UNSAFE_ACTION.matcher(value.trim()).find();
     }
+    static boolean selectToEdit(String widget,boolean editable,boolean singleLineControl,
+                                boolean canWrite,boolean hasImeAction){
+        return editable&&singleLineControl&&!canWrite&&hasImeAction&&"android.widget.EditText".equals(widget);
+    }
     static boolean validText(String s){
         return s!=null && s.length()<=240 && !s.trim().isEmpty() && !sensitive(s)
             && s.codePoints().noneMatch(c->Character.isISOControl(c)||Character.getType(c)==Character.FORMAT);

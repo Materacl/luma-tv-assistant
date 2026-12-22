@@ -131,6 +131,16 @@ public final class AssistantTest {
         assert n.allow("ok");n.observed(false);
         assert !n.allow("ok")&&n.stopped();
         n.newTurn();
+        assert n.canEnter("Dune");
+        assert n.canEnter("Dune"); // rejected or unconfirmed write
+        assert n.allow("ok"); // opened the search page
+        assert n.activateEditor();
+        assert !n.activateEditor(); // no second Select on a stuck field
+        assert n.canEnter("Dune");
+        n.entered("Dune");
+        assert !n.canEnter("Dune");
+        n.newTurn();
+        assert n.canEnter("Dune");
         for(int i=0;i<Navigation.LIMIT;i++)assert n.step();
         assert !n.step()&&n.stopped();
         n.newTurn();

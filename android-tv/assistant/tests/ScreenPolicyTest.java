@@ -17,6 +17,13 @@ public final class ScreenPolicyTest {
         assert ScreenPolicy.restricted("Удалить аккаунт");
         assert !ScreenPolicy.restricted("Топ 50 рождественских песен");
         assert ScreenPolicy.label("A\n B").equals("A B");
+        String editor="android.widget.EditText";
+        assert ScreenPolicy.selectToEdit(editor,true,true,false,true);
+        assert !ScreenPolicy.selectToEdit(editor,true,true,true,true);
+        assert !ScreenPolicy.selectToEdit(editor,true,true,false,false);
+        assert !ScreenPolicy.selectToEdit(editor,true,false,false,true);
+        assert !ScreenPolicy.selectToEdit(editor,false,true,false,true);
+        assert !ScreenPolicy.selectToEdit("android.widget.Button",true,true,false,true);
         int[] pixels=new int[100];
         java.util.Arrays.fill(pixels,0xff101010);
         assert new FrameCheck(pixels).blank;

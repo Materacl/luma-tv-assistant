@@ -24,9 +24,18 @@ final class Navigation {
     boolean allow(String action){
         if(blocked>=2)return false;
         if(!action.equals(previous)){previous=action;repeats=1;unchanged=false;return true;}
-        if(unchanged||action.equals("ok")||action.startsWith("submit")||repeats>=3){blocked++;return false;}
+        if(unchanged||action.equals("ok")||action.equals("activate_editor")||action.startsWith("submit")||repeats>=3){blocked++;return false;}
         repeats++;return true;
     }
+    // OK may just have opened the search page. Activating its editor is a different step.
+    boolean activateEditor(){return allow("activate_editor");}
+    // A rejected write must not consume the query for the rest of the turn.
+    boolean canEnter(String text){
+        if(!previous.equals("submit:"+text))return !stopped();
+        blocked++;
+        return false;
+    }
+    void entered(String text){allow("submit:"+text);}
     void observed(boolean noChange){unchanged=noChange;}
     boolean stopped(){return blocked>=2||total>LIMIT;}
 }

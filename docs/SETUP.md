@@ -2,14 +2,14 @@
 
 [Install the APK](#installation) · [Enter your API key](#gpt-live) · [Set up a remote button](#activation-button) · [Check privacy settings](#what-leaves-the-tv)
 
-**Luma 1.8 uses GPT-Live for every voice command.** You need internet access, an OpenAI project key and access to the configured models. You can set up Luma entirely on the TV.
+**Luma uses GPT-Live for every voice command.** You need internet access, an OpenAI project key and access to the configured models. You can set up Luma entirely on the TV.
 
 ## Installation
 
 Download the ARM64 APK and `SHA256SUMS.txt` from the [latest release](https://github.com/Materacl/luma-tv-assistant/releases/latest). Compare the APK’s SHA-256 digest with the entry for that file. For example, on Windows use PowerShell.
 
 ~~~powershell
-Get-FileHash .\Luma-1.8-arm64-v8a.apk -Algorithm SHA256
+Get-FileHash .\Luma-1.8.1-arm64-v8a.apk -Algorithm SHA256
 ~~~
 
 Open the APK in a file manager on the TV. To install from a trusted computer instead, use [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools). Connect your TV and approve debugging on the device. Replace `SERIAL` below with the identifier in the first column of `adb devices`.
@@ -18,7 +18,7 @@ Open the APK in a file manager on the TV. To install from a trusted computer ins
 adb devices
 adb -s SERIAL shell getprop ro.build.version.sdk
 adb -s SERIAL shell getprop ro.product.cpu.abilist
-adb -s SERIAL install -r Luma-1.8-arm64-v8a.apk
+adb -s SERIAL install -r Luma-1.8.1-arm64-v8a.apk
 ~~~
 
 Check for SDK 33 or higher and `arm64-v8a` in the ABI list. Updates require the same signing certificate. If Android reports a signature mismatch, check the origin of both builds. Uninstalling erases local data, including enrolled profiles.
@@ -100,6 +100,12 @@ Avoid using the assistant on screens with passwords, payment details or private 
 - **Right → Screenshots on request → Allow on request** enables screenshots on supported devices running Android 14 or later. YouTube cards may need images if labels are missing. “Highlight the second video” moves focus. “Play the second video” also requests selection. Some apps block capture.
 - **Right → Video audio** asks Android for temporary access for up to 30 minutes. Choose the next six seconds on request or an eight-second rolling buffer during conversations. Turn access off in the same menu. Player audio depends on the app’s capture policy.
 - To switch YouTube profiles, say “Switch to the second YouTube profile.” Luma can select saved profiles. Use the remote for sign-in, PINs and account management.
+
+### Search inside an app
+
+Open Search in a supported media app and say “Search here for Interstellar.” Luma can activate a TV text field that requires **OK** before typing. It checks the text before sending the search action. Say “Find” to see results and “Play” when you want to start playback.
+
+If your app uses a custom keyboard or hides its search field from Android Accessibility, use the remote to open the field first. Some apps update results while you type and do not provide a separate search action.
 
 ## Profiles and memory
 
