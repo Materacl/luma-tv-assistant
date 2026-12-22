@@ -15,6 +15,34 @@ final class Commands {
         "youtube","YouTube", "smarttube","SmartTube", "kinopoisk","Кинопоиск",
         "kodi","Kodi", "silo","Silo", "browser","Firefox", "nova","Nova", "files","X-plore");
 
+    // The small English vocabulary lacks "unmute" and can hear "pause" as "past".
+    // A competing acoustic decode must agree before a near miss can become a command.
+    static final java.util.List<String> RETRY_VOCABULARY = java.util.List.of(
+        "pause", "pause the video", "pause playback", "pause it", "pause video",
+        "stop the video", "stop playback", "please pause the video", "pause the video please", "can you pause the video",
+        "could you pause the video", "play", "play video", "mute", "mute the tv",
+        "un mute", "mute it", "cancel", "remember me", "do not",
+        "don't", "no", "never", "stop", "[unk]",
+        "un mute it", "un mute the tv", "do not pause the video", "don't pause", "do not un mute",
+        "nothing", "luma pause the video", "luma pause", "luma un mute", "luma mute",
+        "playback", "do not play", "please", "on", "pause the music",
+        "pause the movie", "pause the show");
+    private static String bare(String words) {
+        return words.replaceFirst("^(?:luma |please |(?:can|could|would) you )+", "")
+            .replaceFirst(" please$", "");
+    }
+    static String retryTarget(String first) {
+        String q=bare(first);
+        if(q.matches("(?:pass|past|post|cause|paws)(?: (?:the )?(?:video|music|movie|show|playback|it))?"))
+            return "pause";
+        if(q.matches("on mute(?: it| the tv)?"))return "unmute";
+        return "";
+    }
+    static String resolveRetry(String first,String second) {
+        String target=retryTarget(first);
+        return !target.isEmpty()&&target.equals(parse(second))?second:first;
+    }
+
     static String parse(String phrase) {
         String s = phrase.toLowerCase(Locale.ROOT).replace('ё','е')
             .replaceAll("[.,!?…]","").trim().replaceAll("\\s+"," ")
@@ -28,7 +56,7 @@ final class Commands {
             case "left": case "go left": case "move left": return "left";
             case "right": case "go right": case "move right": return "right";
             case "pause": case "pause video": case "pause the video": case "pause playback":
-            case "pause it": case "stop the video": case "stop playback": return "pause";
+            case "pause the music": case "pause the movie": case "pause the show": case "pause it": case "stop the video": case "stop playback": return "pause";
             case "play": case "play video": case "resume": case "resume playback":
             case "resume the video": case "continue": case "continue playing": return "play";
             case "next": case "next video": case "next episode": case "next track": case "skip": return "next";
@@ -38,7 +66,7 @@ final class Commands {
             case "quieter": case "turn it down": case "volume down": case "turn down the volume":
             case "make it quieter": case "lower the volume": return "quieter";
             case "mute": case "mute the tv": case "mute it": case "sound off": return "mute";
-            case "unmute": case "unmute the tv": case "unmute it": case "sound on": return "unmute";
+            case "un mute": case "un mute the tv": case "un mute it": case "unmute": case "unmute the tv": case "unmute it": case "sound on": return "unmute";
             case "time": case "what time is it": case "what's the time": case "what is the time":
             case "what time is it now": case "tell me the time": return "time";
             case "date": case "what day is it": case "what is the date": case "what day is it today":

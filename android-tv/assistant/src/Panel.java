@@ -260,7 +260,7 @@ public final class Panel extends Activity {
         });
         if(!cloud()){
             bubble.listen(false);
-            speech.listen(null);ui.postDelayed(close,16000);return;
+            speech.listenForCommands();ui.postDelayed(close,16000);return;
         }
         bubble.say(tr(R.string.connecting));
         ui.postDelayed(liveTimeout,15000);

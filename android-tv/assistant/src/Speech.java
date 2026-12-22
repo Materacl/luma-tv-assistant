@@ -119,12 +119,32 @@ final class Speech {
         throw new IOException("No microphone");
     }
 
-    void listen(Live live) {
+    void listen(Live live){listen(live,false);}
+    void listenForCommands(){listen(null,!Luma.russian());}
+
+    private void deliver(String text, Model model, byte[] audio, int size){
+        if(!cancelled && audio!=null && size>0 && !Commands.retryTarget(text).isEmpty()){
+            String words=new org.json.JSONArray(Commands.RETRY_VOCABULARY).toString();
+            try(Recognizer second=new Recognizer(model,RemotePcm.HZ,words)){
+                second.acceptWaveForm(audio,size);
+                String candidate=new JSONObject(second.getFinalResult()).optString("text","").trim();
+                text=Commands.resolveRetry(text,candidate);
+            }catch(Exception|LinkageError ignored){
+                // Keep the original transcript if constrained decoding isn't available.
+            }
+        }
+        if(!cancelled)listener.heard(text);
+    }
+
+    private void listen(Live live,boolean englishCommands) {
         new Thread(() -> {
             boolean local = live == null;
             int hz = RemotePcm.HZ;
             AudioRecord mic = null;
             Recognizer rec = null;
+            // Command mode only. No extra buffer for names, speaker enrollment or cloud conversations.
+            byte[] retry = englishCommands ? new byte[4*hz*2] : null;
+            int used=0;
             try {
                 FutureTask<Model> init = new FutureTask<>(() -> model(ctx));
                 if (local) new Thread(init,"vosk-init").start();
@@ -153,6 +173,10 @@ final class Speech {
                     float rms = (float)Math.sqrt(energy*2/n);
                     if (rms>70) signal++;
                     listener.level(Math.min(1,rms/2400));
+                    if(retry!=null && used>=0){
+                        if(used+n>retry.length)used=-1;
+                        else{System.arraycopy(chunk,0,retry,used,n);used+=n;}
+                    }
                     if (!local) {
                         converter.convert(chunk,liveChunk);
                         if(!live.remoteAudio(liveChunk,chunk)){
@@ -161,7 +185,8 @@ final class Speech {
                         }
                     } else if (rec.acceptWaveForm(chunk,n)) {
                         String text = new JSONObject(rec.getResult()).optString("text","").trim();
-                        if (!text.isEmpty()) { listener.heard(text); return; }
+                        if (!text.isEmpty()) { deliver(text,init.get(),retry,used); return; }
+                        used=0;
                     } else {
                         String p = new JSONObject(rec.getPartialResult()).optString("partial","");
                         if (!partial.equals(p)) { partial=p; listener.partial(p); }
@@ -169,13 +194,14 @@ final class Speech {
                 }
                 if (!cancelled && local) {
                     String text = new JSONObject(rec.getFinalResult()).optString("text","").trim();
-                    if (!text.isEmpty()) listener.heard(text);
+                    if (!text.isEmpty()) deliver(text,init.get(),retry,used);
                     else listener.failed(signal<3 ? tr(R.string.silent_remote) :
                         tr(R.string.retry));
                 }
             } catch (Exception | LinkageError e) {
                 if (!cancelled) listener.failed(tr(R.string.speech_unavailable));
             } finally {
+                if(retry!=null)java.util.Arrays.fill(retry,(byte)0);
                 if (mic != null) mic.release();
                 if (rec != null) rec.close();
             }

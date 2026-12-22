@@ -16,6 +16,14 @@ public final class EnglishTest {
             Map.entry("Mute","mute"), Map.entry("Unmute","unmute"), Map.entry("Open TV settings","settings"),
             Map.entry("Play my playlist",""), Map.entry("Do not pause",""));
         commands.forEach((phrase,action)->{assert Commands.parse(phrase).equals(action):phrase;});
+        assert "pause".equals(Commands.parse(Commands.resolveRetry("past the video","pause the video")));
+        assert "unmute".equals(Commands.parse(Commands.resolveRetry("on mute","un mute")));
+        assert "luma pause".equals(Commands.resolveRetry("luma pass","luma pause"));
+        assert Commands.resolveRetry("pass","play").equals("pass");
+        assert Commands.resolveRetry("past the video","[unk] pause").equals("past the video");
+        for(String text:List.of("do not pause", "never pass", "pass the salt", "my name is Alex",
+                "cancel", "play video", "what did they say", "do not pass the video"))
+            assert Commands.resolveRetry(text,"pause").equals(text);
         assert "".equals(People.setupName("Luma, remember me"));
         assert "Alex".equals(People.setupName("Remember me, my name is Alex"));
         assert "".equals(People.setupName("Create a Luma profile"));
