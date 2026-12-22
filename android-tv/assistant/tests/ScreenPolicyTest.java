@@ -3,7 +3,7 @@ public final class ScreenPolicyTest {
     public static void main(String[] args){
         assert ScreenPolicy.APPS.contains("com.google.android.youtube.tv");
         for(String pkg:new String[]{"com.android.settings","com.android.permissioncontroller","com.android.systemui",
-                "org.mozilla.tv.firefox","org.example.vpn","io.github.materacl.luma","com.google.android.youtube.tv.other"})
+                "org.mozilla.tv.firefox","org.example.reader","io.github.materacl.luma","com.google.android.youtube.tv.other"})
             assert !ScreenPolicy.APPS.contains(pkg);
         assert ScreenPolicy.validText("Рождественская музыка 2026 🎄 #1");
         assert !ScreenPolicy.validText("");

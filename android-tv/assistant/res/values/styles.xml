@@ -7,6 +7,7 @@
         <item name="android:windowDisablePreview">true</item>
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:windowAnimationStyle">@null</item>
-        <item name="android:colorAccent">#9FDFC8</item>
+        <item name="android:colorAccent">#AACBFF</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
     </style>
 </resources>

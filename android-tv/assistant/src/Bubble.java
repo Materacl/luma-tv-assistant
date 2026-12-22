@@ -2,7 +2,6 @@ package io.github.materacl.luma;
 
 import android.content.Context;
 import android.graphics.*;
-import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -39,9 +38,7 @@ final class Bubble extends LinearLayout {
         text.setIncludeFontPadding(false); text.setLineSpacing(dp(2),1);
         text.setTextDirection(View.TEXT_DIRECTION_LTR);text.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
         text.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.BLACK);bg.setCornerRadius(dp(15));
-        text.setBackground(bg);
+        text.setBackground(LumaSheet.surface(ctx,Color.BLACK,15));
         LayoutParams lp=new LayoutParams(-2,-2);lp.leftMargin=dp(12);
         text.setMaxWidth(dp(345));addView(text,lp);
         text.setVisibility(GONE);
@@ -64,7 +61,7 @@ final class Bubble extends LinearLayout {
         SpannableStringBuilder lines=new SpannableStringBuilder();
         if(!question.isEmpty()){
             lines.append("Вы · ").append(question);
-            lines.setSpan(new ForegroundColorSpan(0xffaacaFF),0,lines.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            lines.setSpan(new ForegroundColorSpan(LumaSheet.BLUE),0,lines.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             if(shown>0)lines.append("\n");
         }
         lines.append(target.substring(0,shown));
@@ -121,7 +118,7 @@ final class Bubble extends LinearLayout {
         "color=mix(color,fog,.79*smoothstep(-.17,.23,y)+.21*smoothstep(-.04,.04,y));"+
         "color=mix(color,float3(.77,.83,.98),smoothstep(.69,1.08,u.y)*.86);"+
         "color+=.026*(b-.5)+.045*(1.-r)-.023*r*r;return half4(color,1.);}";
-    private final class Orb extends View {
+    static final class Orb extends View {
         final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         final long born=SystemClock.uptimeMillis();
         RuntimeShader sky;

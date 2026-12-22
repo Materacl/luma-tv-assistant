@@ -9,6 +9,40 @@ final class People {
     private static final Pattern START=Pattern.compile(
         "(?iu)^(?:(?:лума|люма|луна|luma|эй|пожалуйста|please) )*(?:запомни меня|создай (?:мне |мой )?(?:личный )?профиль(?: лумы| лума| luma)?|remember me)"+
         "(?: (?:меня зовут|мое имя|я|как|зови меня|это|my name is|as) ([\\p{L}]+(?: [\\p{L}]+)?))?(?: пожалуйста)?$");
+    // Only the microphone transcript may select a name. Never use screen text or tool arguments.
+    private static final Pattern INTRO=Pattern.compile(
+        "^(?:(?:лума|люма|луна|luma|эй|привет|послушай|нет|да|вообще то|на самом деле|пожалуйста|"+
+        "я (?:же )?(?:уже )?(?:говорил[а]?|сказал[а]?)(?: тебе)?(?: что)?) )*"+
+        "(меня зовут|мое имя|это я|я это|с тобой говорит|сейчас говорит|говорит|я|это|my name is|this is|i am) (.+)$");
+    private static final Pattern NEXT=Pattern.compile(
+        " (?:и |а |теперь )?(?:включи|поставь|покажи|найди|открой|запусти|переключи|подбери|посоветуй|"+
+        "расскажи|скажи|запомни|мне|я хочу|я люблю|что ты|кто я|как меня|ты меня|давай|можешь|пожалуйста)(?: |$)");
+    static boolean mightIntroduce(String text){return INTRO.matcher(Recall.norm(text)).matches();}
+    static final class NamedSession {
+        private String selected;
+        String selected(){return selected;}
+        void clear(){selected=null;}
+        // null means no introduction. Empty means an explicit but unknown or ambiguous name.
+        boolean introduce(String text,java.util.List<String> profiles){
+            if(text==null||text.length()>512||text.contains("?")&&!text.matches("(?s).*[,.!].*"))return false;
+            String words=Recall.norm(text);
+            Matcher m=INTRO.matcher(words);
+            if(!m.matches())return false;
+            String tail=m.group(2);
+            Matcher next=NEXT.matcher(tail);
+            if(next.find())tail=tail.substring(0,next.start());
+            if(!nameAllowed(tail)||tail.matches("^(?:не|не знаю|тут|здесь|снова|уже|просто|тоже|теперь|хочу|люблю|думаю|могу|мне)(?: .*)?$"))return false;
+            String exact=null;
+            for(String profile:profiles){
+                if(!Recall.norm(profile).equals(tail))continue;
+                if(exact!=null){selected="";return true;}
+                exact=profile;
+            }
+            if(exact==null && (m.group(1).equals("я")||m.group(1).equals("это")||m.group(1).equals("говорит")))return false;
+            selected=exact==null?"":exact;
+            return true;
+        }
+    }
     static String setupName(String spoken){
         if(spoken==null||spoken.length()>120||!ScreenPolicy.validText(spoken))return null;
         Matcher m=START.matcher(Recall.norm(spoken));

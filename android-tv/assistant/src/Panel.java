@@ -16,6 +16,8 @@ import java.util.Locale;
 public final class Panel extends Activity {
     private final Handler ui=new Handler(Looper.getMainLooper());
     private Bubble bubble;
+    private LumaSheet sheet;
+    private boolean profilesOpen;
     private TextToSpeech tts;
     private boolean voiceOK, asking, talking, startWhenVisible;
     private long lastAssist=-1000;
@@ -40,8 +42,9 @@ public final class Panel extends Activity {
         FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(Math.min(dp(444),getResources().getDisplayMetrics().widthPixels-dp(64)),
             -2,Gravity.BOTTOM|Gravity.LEFT);
         lp.leftMargin=dp(32);lp.bottomMargin=dp(30);
-        root.addView(bubble,lp);setContentView(root);
-        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,this::finish);
+        root.addView(bubble,lp);
+        sheet=new LumaSheet(this);root.addView(sheet,-1,-1);setContentView(root);
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,()->{if(sheet.isShown())sheet.back();else finish();});
         tts=new TextToSpeech(this,status->{
             if(status!=TextToSpeech.SUCCESS||tts==null)return;
             if(tts.setLanguage(new Locale("ru"))>=0 && tts.getVoice()!=null)
@@ -62,6 +65,7 @@ public final class Panel extends Activity {
             if(now-lastAssist<750 || talking || asking)return;
             lastAssist=now;
         }
+        if(sheet.isShown()||profilesOpen)return;
         stop();
         startWhenVisible=fromRemote && checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED;
         if(fromRemote && !startWhenVisible){
@@ -86,10 +90,12 @@ public final class Panel extends Activity {
         if(startWhenVisible&&!asking&&!isFinishing()&&!isDestroyed()){startWhenVisible=false;begin();}
     }
     private void idle(){
+        sheet.hide();bubble.setVisibility(View.VISIBLE);
         bubble.say("Luma · "+mode()+". Нажмите ОК и скажите команду. Вправо — настройки.");
         ui.removeCallbacks(close);ui.postDelayed(close,15000);
     }
     @Override public boolean onKeyDown(int code,KeyEvent e){
+        if(sheet.isShown())return super.onKeyDown(code,e);
         if(code==KeyEvent.KEYCODE_DPAD_CENTER||code==KeyEvent.KEYCODE_ENTER){
             if(e.getRepeatCount()==0){if(talking)finish();else begin();}
             return true;
@@ -97,42 +103,74 @@ public final class Panel extends Activity {
         if(!talking && code==KeyEvent.KEYCODE_DPAD_RIGHT){options();return true;}
         return super.onKeyDown(code,e);
     }
-    private void options(){
-        stop();
-        new AlertDialog.Builder(this).setTitle("Luma · Android TV").setItems(
-            new String[]{"Локальные команды","GPT-Live · голос передаётся OpenAI","Управление экраном",
-                prefs.getBoolean("frames",false)?"Отключить кадры для OpenAI":"Разрешить кадры для OpenAI по запросу",
-                PlayerCapture.enabled()?"Звук видео · выключить":"Звук видео · выключен",
-                prefs.getBoolean("memory",true)?"Память · включена":"Память · выключена",
-                "Пользователи Luma","Забыть подключение"},
-            (dialog,index)->{
-                if(index==2){startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));finish();return;}
-                if(index==1&&!DeviceKey.present(prefs)){fail("Настройте ключ на Android TV через компьютер.");return;}
-                if(index==3){
-                    boolean enabled=!prefs.getBoolean("frames",false);
-                    prefs.edit().putBoolean("frames",enabled).apply();
-                    bubble.say(enabled?"Кадры по запросу включены":"Передача кадров выключена");
-                    ui.postDelayed(close,3400);return;
-                }
-                if(index==4){soundOptions();return;}
-                if(index==5){memoryOptions();return;}
-                if(index==6){startActivity(new Intent(this,SpeakerSetup.class));finish();return;}
-                if(index==7){PlayerCapture.end();DeviceKey.forget(prefs);Memory.clear(this);VoiceProfiles.erase(this);}
-                else prefs.edit().putBoolean("live",index==1).apply();
-                idle();
-            }).setOnCancelListener(d->idle()).show();
+    private void options(){options(0);}
+    private void options(int focusRow){
+        stop();startWhenVisible=false;
+        bubble.setVisibility(View.GONE);
+        sheet.page("","Настройки Luma","",this::idle);
+        sheet.focus(focusRow);
+        sheet.link("mic","Режим работы",mode(),this::modes);
+        sheet.link("screen","Управление экраном",Remote.active==null?"Выкл.":"Вкл.",()->{
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));finish();
+        });
+        sheet.toggle("picture","Кадры по запросу",prefs.getBoolean("frames",false),this::frames);
+        sheet.link("sound","Звук видео",PlayerCapture.enabled()?(PlayerCapture.buffered()?"Буфер 8 с":"По запросу"):"Выкл.",this::soundOptions);
+        sheet.divider();
+        sheet.link("user","Пользователи Luma","",()->{
+            profilesOpen=true;
+            startActivity(new Intent(this,SpeakerSetup.class));
+        });
+        sheet.link("memory","Память",prefs.getBoolean("memory",true)?"Вкл.":"Выкл.",this::memoryOptions);
+        sheet.divider();
+        sheet.danger("Забыть подключение",this::forget);
+    }
+    private void modes(){
+        sheet.page("Настройки Luma","Режим работы",
+            "Локальные команды работают без интернета. В GPT-Live голос и выбранный контекст передаются в OpenAI.",this::options);
+        sheet.focus(cloud()?1:0);
+        sheet.choice("Локальные команды",!cloud(),()->{prefs.edit().putBoolean("live",false).apply();options();});
+        sheet.choice("GPT-Live",cloud(),()->{
+            if(!DeviceKey.present(prefs)){
+                sheet.page("Режим работы","Нужен ключ проекта","Настройте подключение с компьютера по инструкции Luma.",this::modes);
+                sheet.action("Назад",this::modes);
+            }else{prefs.edit().putBoolean("live",true).apply();options();}
+        });
+    }
+    private void frames(){
+        boolean enabled=prefs.getBoolean("frames",false);
+        if(enabled){prefs.edit().putBoolean("frames",false).apply();options(2);return;}
+        sheet.page("Настройки Luma","Разрешить кадры?",
+            "По запросу Luma сможет отправлять в OpenAI отдельные снимки экрана. На них могут быть видны личные данные.",()->options(2));
+        sheet.action("Разрешить по запросу",()->{prefs.edit().putBoolean("frames",true).apply();options(2);});
+        sheet.action("Отмена",()->options(2));
+    }
+    private void forget(){
+        sheet.page("Настройки Luma","Забыть подключение?",
+            "Ключ, голосовые профили и память всех пользователей будут удалены с устройства. Восстановить их в Luma не получится.",()->options(6));
+        sheet.action("Отмена",()->options(6));
+        sheet.danger("Удалить данные Luma",()->{
+            PlayerCapture.end();DeviceKey.forget(prefs);
+            boolean ok=Memory.clear(this);ok&=VoiceProfiles.erase(this);
+            sheet.page("Настройки Luma",ok?"Подключение удалено":"Часть данных не удалось удалить",
+                "Ключ проекта можно отозвать в кабинете OpenAI.",this::options);
+            sheet.action("Готово",this::options);
+        });
     }
     private void soundOptions(){
-        if(PlayerCapture.enabled()){PlayerCapture.end();bubble.say("Доступ к звуку плеера выключен.");ui.postDelayed(close,3400);return;}
-        if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
-            fail("Сначала дайте Luma разрешение на микрофон.");return;
+        Runnable back=()->options(3);
+        if(PlayerCapture.enabled()){
+            sheet.page("Настройки Luma","Звук видео",PlayerCapture.buffered()?
+                "Во время разговора Luma держит в памяти последние 8 секунд звука.":"Luma может получить 6 секунд звука по запросу.",back);
+            sheet.action("Выключить",()->{PlayerCapture.end();back.run();});
+        }else if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+            sheet.page("Настройки Luma","Звук видео","Сначала разрешите Luma доступ к микрофону.",back);
+        }else{
+            sheet.page("Настройки Luma","Звук видео",
+                "Доступ на 30 минут. Только по вашей просьбе Luma отправит фрагмент плеера в OpenAI. Выберите следующие 6 секунд или буфер последних 8 секунд разговора.",back);
+            sheet.action("По запросу",()->grant(false));
+            sheet.action("Буфер 8 с",()->grant(true));
         }
-        new AlertDialog.Builder(this).setTitle("Звук видео · 30 минут").setMessage(
-            "Разрешите в окне Android. Luma передаёт фрагмент звука открытого плеера в OpenAI только по вашей просьбе. "+
-            "Можно брать следующие 6 секунд или держать последние 8 секунд в памяти во время разговора. Выключить можно здесь.")
-            .setPositiveButton("По запросу",(d,w)->grant(false))
-            .setNeutralButton("Буфер 8 с",(d,w)->grant(true))
-            .setNegativeButton("Отмена",(d,w)->idle()).setOnCancelListener(d->idle()).show();
+        sheet.action("Назад",back);
     }
     private void grant(boolean rewind){
         if(AudioConsent.open(this,rewind)!=0)finish();
@@ -140,17 +178,21 @@ public final class Panel extends Activity {
     }
     private void memoryOptions(){
         boolean enabled=prefs.getBoolean("memory",true);
-        new AlertDialog.Builder(this).setTitle("Память Luma").setMessage(
-            "Luma запоминает вкусы из разговора. В каждом профиле можно отключить автозапоминание. Последняя короткая реплика и поиск доступны сутки. "+
-            "При наличии личных профилей общая память не используется. Выключение приостанавливает память, сохраняя записи. "+
-            "Для удаления личных данных откройте «Пользователи Luma».")
-            .setPositiveButton(enabled?"Приостановить":"Включить",(d,w)->{
-                Memory.invalidatePending();
-                prefs.edit().putBoolean("memory",!enabled).apply();
-                idle();
-            }).setNeutralButton("Очистить общую",(d,w)->{
-                bubble.say(Memory.clear(this)?"Общая память очищена":"Не удалось очистить память");ui.postDelayed(close,3400);
-            }).setNegativeButton("Назад",(d,w)->options()).setOnCancelListener(d->idle()).show();
+        Runnable back=()->options(5);
+        sheet.page("Настройки Luma","Память",
+            "Luma запоминает предпочтения и хранит последнюю тему сутки. Автозапоминание настраивается в каждом профиле. Приостановка сохраняет записи.",back);
+        sheet.action(enabled?"Приостановить":"Включить",()->{
+            Memory.invalidatePending();prefs.edit().putBoolean("memory",!enabled).apply();back.run();
+        });
+        sheet.danger("Очистить общую память",()->{
+            sheet.page("Память","Очистить общую память?","Записи личных профилей сохранятся.",this::memoryOptions);
+            sheet.action("Отмена",this::memoryOptions);
+            sheet.danger("Очистить",()->{
+                sheet.page("Память",Memory.clear(this)?"Общая память очищена":"Не удалось очистить память","",this::memoryOptions);
+                sheet.action("Готово",this::memoryOptions);
+            });
+        });
+        sheet.action("Назад",back);
     }
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){
         super.onRequestPermissionsResult(code,names,results);
@@ -233,7 +275,7 @@ public final class Panel extends Activity {
         new Handler(Looper.getMainLooper()).postDelayed(()->Remote.press(key),350);
     }
     private void fail(String reason){
-        stop();bubble.say(reason);ui.postDelayed(close,4800);
+        stop();sheet.hide();bubble.setVisibility(View.VISIBLE);bubble.say(reason);ui.postDelayed(close,4800);
     }
     private void stop(){
         generation++;talking=false;ui.removeCallbacks(close);ui.removeCallbacks(liveTimeout);
@@ -247,9 +289,12 @@ public final class Panel extends Activity {
     @Override protected void onPause(){
         super.onPause();
         if(isFinishing())stop();
-        else if(!asking)ui.post(leave);
+        else if(!asking&&!profilesOpen)ui.post(leave);
     }
-    @Override protected void onResume(){super.onResume();ui.removeCallbacks(leave);}
+    @Override protected void onResume(){
+        super.onResume();ui.removeCallbacks(leave);
+        if(profilesOpen){profilesOpen=false;options(4);}
+    }
     @Override protected void onDestroy(){
         ui.removeCallbacks(leave);stop();if(tts!=null){tts.shutdown();tts=null;}super.onDestroy();
     }

@@ -32,11 +32,11 @@ final class SceneAudio {
             Request req=new Request.Builder().url("https://api.openai.com/v1/chat/completions")
                 .header("Authorization","Bearer "+DeviceKey.read(app))
                 .post(RequestBody.create(body,MediaType.get("application/json; charset=utf-8"))).build();
-            call=Live.viaVpn(app).newBuilder().callTimeout(13,TimeUnit.SECONDS).readTimeout(12,TimeUnit.SECONDS).build().newCall(req);
+            call=Live.http().newBuilder().callTimeout(13,TimeUnit.SECONDS).readTimeout(12,TimeUnit.SECONDS).build().newCall(req);
             if(!valid.getAsBoolean())return "Анализ звука отменён.";
             CompletableFuture<String> result=new CompletableFuture<>();
             call.enqueue(new Callback(){
-                @Override public void onFailure(Call c,IOException e){result.complete("Не удалось передать звук по VPN.");}
+                @Override public void onFailure(Call c,IOException e){result.complete("Не удалось передать звук.");}
                 @Override public void onResponse(Call c,Response r){
                     try(Response response=r){
                         if(!response.isSuccessful()){
@@ -55,7 +55,7 @@ final class SceneAudio {
             }
             return "Анализ звука отменён.";
         }catch(InterruptedException e){throw e;}
-        catch(Exception e){return "Не удалось получить анализ звука через VPN.";}
+        catch(Exception e){return "Не удалось получить анализ звука.";}
         finally{
             if(call!=null)call.cancel();
             if(pcm!=null)Arrays.fill(pcm,(byte)0);

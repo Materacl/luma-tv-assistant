@@ -17,6 +17,16 @@ public final class ProfilesTest {
         assert VoiceMatch.pick(sample(0,1),Map.of("Ира",alice)).isEmpty();
         assert VoiceMatch.pick(sample(Double.NaN,1),Map.of("Ира",alice)).isEmpty();
         assert VoiceMatch.pick(null,Map.of("Ира",alice)).isEmpty();
+        // A short sample needs higher similarity. Don't lower confidence just because it is short.
+        assert VoiceMatch.pick(sample(.66,.75),Map.of("Ира",alice),true).isEmpty();
+        assert VoiceMatch.pick(sample(1,.02),Map.of("Ира",alice),true).equals("Ира");
+        VoiceMatch.Audio shortClip=new VoiceMatch.Audio();
+        shortClip.add(new byte[32*3000]);
+        shortClip.transcript(true,350,1200);
+        assert shortClip.utterance().length==1400*32;
+        shortClip.transcript(true,1150,2400);
+        assert shortClip.utterance().length==1400*32;
+        shortClip.close();
         VoiceMatch.Audio a=new VoiceMatch.Audio();
         for(int i=0;i<460;i++){
             byte[] pcm=new byte[1280];Arrays.fill(pcm,(byte)i);a.add(pcm);
@@ -117,6 +127,26 @@ public final class ProfilesTest {
         for(String n:List.of("12", "пин код", "Забудь всё", "a@b.ru", "Удалить", "Иван\nАккаунт"))
             assert !People.nameAllowed(n):n;
         assert !People.validId("Саша")&&People.validId(java.util.UUID.randomUUID().toString());
+        People.NamedSession session=new People.NamedSession();
+        List<String> users=List.of("Саша","Лена","Анна-Мария","Пётр");
+        assert session.selected()==null;
+        for(String q:List.of("Это я, Саша!","Лума, меня зовут Саша","Нет, я Саша.","Это Саша",
+                "С тобой говорит Саша", "Я же сказал, что я Саша", "Это я, Саша, включи музыку")){
+            assert session.introduce(q,users):q;
+            assert "Саша".equals(session.selected()):q;
+        }
+        for(String q:List.of("Как меня зовут?", "Я люблю джаз", "Кто я?", "Я не Лена", "Это Лена?",
+                "Найди видео «Я Лена»","Переключи YouTube на профиль Лена", "Запомни меня, я Лена",
+                "Лена", "Лума, включи джаз", "Как сказать это я Лена")){
+            assert !session.introduce(q,users):q;
+            assert "Саша".equals(session.selected()):q;
+        }
+        assert session.introduce("Это я, Лена", users)&&"Лена".equals(session.selected());
+        assert session.introduce("Меня зовут Анна Мария",users)&&"Анна-Мария".equals(session.selected());
+        assert session.introduce("Меня зовут Петр",users)&&"Пётр".equals(session.selected());
+        assert session.introduce("Меня зовут Иван",users)&&session.selected().isEmpty();
+        assert session.introduce("Это я, Пётр",List.of("Пётр","Петр"))&&session.selected().isEmpty();
+        session.clear();assert session.selected()==null;
         Recall alice=new Recall(),bob=new Recall();
         assert alice.save("Запомни, что я люблю джаз", "я люблю джаз");
         assert bob.save("Запомни, что я люблю классику", "я люблю классику");

@@ -17,6 +17,12 @@ final class VoiceProfiles {
     private static SpeakerModel shared;
     private static SharedPreferences prefs(Context app){return app.getSharedPreferences("voice",0);}
     static boolean enabled(Context app){return prefs(app).getBoolean(ENABLED,false)&&prefs(app).contains(DATA);}
+    private static final boolean NAME_DEFAULT=false;
+    static boolean trustNames(Context app){return prefs(app).getBoolean("allowSpokenName",NAME_DEFAULT);}
+    static void trustNames(Context app,boolean allow){
+        Memory.invalidatePending();
+        prefs(app).edit().putBoolean("allowSpokenName",allow).apply();
+    }
     static boolean enable(Context app,boolean use){
         Memory.invalidatePending();
         return (!use||prefs(app).contains(DATA))&&prefs(app).edit().putBoolean(ENABLED,use).commit();
@@ -131,12 +137,16 @@ final class VoiceProfiles {
     }
     static void warmup(Context app)throws IOException{Speech.model(app);engine(app);}
     static double[] analyze(Context app,byte[] pcm,int minimum,BooleanSupplier valid)throws Exception{
+        return analyze(app,pcm,minimum,valid,null);
+    }
+    private static double[] analyze(Context app,byte[] pcm,int minimum,BooleanSupplier valid,int[] frames)throws Exception{
         if(pcm==null||!valid.getAsBoolean())return null;
         try(Recognizer rec=new Recognizer(Speech.model(app),RemotePcm.HZ,engine(app))){
             if(!valid.getAsBoolean())return null;
             rec.acceptWaveForm(pcm,pcm.length);
             JSONObject result=new JSONObject(rec.getFinalResult());
             JSONArray vector=result.optJSONArray("spk");
+            if(frames!=null)frames[0]=result.optInt("spk_frames");
             if(!valid.getAsBoolean()||vector==null||vector.length()!=VoiceMatch.SIZE
                     ||result.optInt("spk_frames")<minimum)return null;
             double[] out=new double[VoiceMatch.SIZE];
@@ -148,9 +158,15 @@ final class VoiceProfiles {
         Map<String,double[]> known=new HashMap<>();
         double[] query=null;
         try{
-            if(!enabled(app)||pcm==null)return null;
-            query=analyze(app,pcm,105,valid);
-            if(query==null||!valid.getAsBoolean())return null;
+            if(!enabled(app))return null;
+            if(pcm==null){android.util.Log.i("Luma","speaker=short_or_missing_timing");return null;}
+            int[] frames=new int[1];
+            query=analyze(app,pcm,70,valid,frames);
+            if(!valid.getAsBoolean())return null;
+            if(query==null){
+                android.util.Log.i("Luma","speaker=insufficient_speech frames="+frames[0]);
+                return null;
+            }
             JSONObject obj=vault.read(prefs(app));
             for(Iterator<String> it=obj.keys();it.hasNext();){
                 String name=it.next();
@@ -163,9 +179,10 @@ final class VoiceProfiles {
                 for(int i=0;i<v.length;i++)v[i]=vec.getDouble(i);
                 known.put(name,v);
             }
-            String match=VoiceMatch.pick(query,known);
+            String match=VoiceMatch.pick(query,known,frames[0]<105);
+            android.util.Log.i("Luma","speaker="+(match.isEmpty()?"uncertain":"matched")+" frames="+frames[0]);
             return enabled(app)&&valid.getAsBoolean()&&!match.isEmpty()?person(obj,match):null;
-        }catch(Exception|LinkageError e){return null;}
+        }catch(Exception|LinkageError e){android.util.Log.i("Luma","speaker=unavailable");return null;}
         finally{
             if(pcm!=null)Arrays.fill(pcm,(byte)0);
             if(query!=null)Arrays.fill(query,0);

@@ -4,14 +4,9 @@ import android.Manifest;
 import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.media.AudioRecord;
 import android.os.*;
 import android.speech.tts.TextToSpeech;
-import android.text.InputFilter;
-import android.text.InputType;
 import android.view.*;
 import android.widget.*;
 import java.util.*;
@@ -26,18 +21,13 @@ public final class SpeakerSetup extends Activity {
     private final double[][] samples=new double[VoiceMatch.SAMPLES][];
     private String name="",seed="",legacy;
     private volatile int generation;
-    private AlertDialog dialog;
     private boolean running,direct;
     private Speech dictation;
     private TextToSpeech prompts;
     private boolean voiceReady;
     private String pendingPrompt="";
-    private FrameLayout stage;
-    private Bubble bubble;
-    private LinearLayout card,actions;
-    private TextView detail;
+    private LumaSheet sheet;
     private ProgressBar progress;
-    private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
     static void open(Context ctx,String seed){
         Intent i=new Intent(ctx,SpeakerSetup.class).putExtra("create",true).putExtra("name",seed);
         if(!(ctx instanceof Activity))i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -46,12 +36,11 @@ public final class SpeakerSetup extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        stage=new FrameLayout(this);
-        stage.setBackgroundColor(0x53000000);setContentView(stage);
+        sheet=new LumaSheet(this);setContentView(sheet);
         direct=getIntent().getBooleanExtra("create",false);
         String preset=getIntent().getStringExtra("name");
         if(People.nameAllowed(preset))seed=preset;
-        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,this::exit);
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,sheet::back);
         if(direct)prompts=new TextToSpeech(this,status->{
             if(status!=TextToSpeech.SUCCESS||prompts==null||isFinishing())return;
             if(prompts.setLanguage(new Locale("ru"))>=0&&prompts.getVoice()!=null
@@ -72,55 +61,17 @@ public final class SpeakerSetup extends Activity {
         clear();
         if(direct||isFinishing())finish();else menu();
     }
-    private GradientDrawable box(int color,int radius){
-        GradientDrawable bg=new GradientDrawable();bg.setCornerRadius(dp(radius));bg.setColor(color);return bg;
-    }
-    private TextView label(String value,int sp,int color){
-        TextView view=new TextView(this);view.setText(value);view.setTextSize(sp);view.setTextColor(color);
-        view.setLineSpacing(dp(2),1);view.setIncludeFontPadding(false);return view;
-    }
     private void page(String title,String message,String body){
-        speak(message);
-        if(dialog!=null){dialog.dismiss();dialog=null;}
-        stage.removeAllViews();
-        LinearLayout stack=new LinearLayout(this);
-        stack.setOrientation(LinearLayout.VERTICAL);
-        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(Math.min(dp(566),getResources().getDisplayMetrics().widthPixels-dp(56)),-2,Gravity.BOTTOM|Gravity.LEFT);
-        lp.leftMargin=dp(28);lp.bottomMargin=dp(22);
-        stage.addView(stack,lp);
-        bubble=new Bubble(this);stack.addView(bubble,-1,-2);bubble.say(message);
-        card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(20),dp(15),dp(20),dp(14));
-        card.setBackground(box(0xfa12151c,18));
-        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.setMargins(dp(10),dp(8),0,0);
-        stack.addView(card,cp);
-        TextView header=label("LUMA    /    "+title,13,0xffa8c6ff);
-        header.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));header.setLetterSpacing(.035f);
-        card.addView(header);
-        detail=label(body,16,0xffe6ebf5);detail.setPadding(0,dp(9),0,dp(9));card.addView(detail,-1,-2);
-        actions=new LinearLayout(this);actions.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-        actions.setOrientation(LinearLayout.HORIZONTAL);actions.setPadding(0,dp(7),0,0);card.addView(actions,-1,-2);
+        page(title,message,body,this::exit);
+    }
+    private void page(String title,String message,String body,Runnable back){
+        speak(message);sheet.page(title,message,body,back);
     }
     private void button(String text,Runnable op){
-        TextView v=label(text,15,Color.WHITE);
-        v.setGravity(Gravity.CENTER);v.setFocusable(true);v.setClickable(true);
-        v.setPadding(dp(14),dp(10),dp(14),dp(10));v.setBackground(box(0xff2a303d,11));
-        v.setOnFocusChangeListener((w,on)->{
-            v.setBackground(box(on?0xffdeebff:0xff2a303d,11));
-            v.setTextColor(on?0xff101929:Color.WHITE);
-        });
-        v.setOnClickListener(w->op.run());
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.rightMargin=dp(9);actions.addView(v,p);
-        if(actions.getChildCount()==1)v.requestFocus();
+        if(text.equals("Удалить")||text.startsWith("Очистить"))sheet.danger(text,op);
+        else sheet.action(text,op);
     }
-    private EditText field(String hint,String value){
-        EditText input=new EditText(this);
-        input.setHint(hint);input.setHintTextColor(0xff9caac2);input.setTextSize(18);input.setTextColor(Color.WHITE);
-        input.setSingleLine(true);input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(56)});
-        input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE|android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
-        input.setText(value);input.setSelection(value.length());card.addView(input,2,new LinearLayout.LayoutParams(-1,dp(49)));
-        return input;
-    }
+    private EditText field(String hint,String value){return sheet.field(hint,value);}
     private void clear(){
         generation++;running=false;
         if(dictation!=null){dictation.cancel();dictation=null;}
@@ -133,27 +84,36 @@ public final class SpeakerSetup extends Activity {
         clear();page("Профиль",message,"Изменить настройки можно в разделе «Пользователи Luma».");
         button("Готово",this::exit);
     }
-    private void menu(){
+    private void menu(){menu(0);}
+    private void menu(int focus){
         clear();name="";seed="";legacy=null;
-        if(dialog!=null)dialog.dismiss();stage.removeAllViews();
         List<String> list;
         try{list=VoiceProfiles.names(this);}
         catch(Exception e){direct=true;notice("Хранилище голосов недоступно.");return;}
         boolean enabled=VoiceProfiles.enabled(this);
-        ArrayList<String> items=new ArrayList<>();
-        items.add("Создать профиль");
+        sheet.page("Настройки Luma","Пользователи Luma",list.isEmpty()?
+            "Создай профиль, чтобы я узнавала твой голос, помнила предпочтения и выбирала твой профиль YouTube.":"",this::finish);
+        sheet.focus(focus);
+        sheet.link("add","Создать профиль","",this::consent);
         if(!list.isEmpty()){
-            items.add(enabled?"Приостановить распознавание":"Включить распознавание");
-            items.addAll(list);items.add("Удалить все профили…");
+            sheet.toggle("mic","Распознавание голоса",enabled,()->{VoiceProfiles.enable(this,!enabled);menu(1);});
+            sheet.link("user","Выбор по имени",VoiceProfiles.trustNames(this)?"Вкл.":"Выкл.",this::nameOptions);
+            sheet.divider();
+            for(String user:list)sheet.link("user",user,"",()->manage(user));
+            sheet.divider();
+            sheet.danger("Удалить все профили",()->remove(null));
         }
-        items.add("Закрыть");
-        dialog=new AlertDialog.Builder(this).setTitle("Пользователи Luma").setItems(items.toArray(new String[0]),(d,n)->{
-            if(n==0){consent();return;}
-            if(n==items.size()-1){finish();return;}
-            if(n==1){VoiceProfiles.enable(this,!enabled);menu();return;}
-            if(n-2<list.size())manage(list.get(n-2));else remove(null);
-        }).setOnCancelListener(d->finish()).create();
-        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);dialog.show();
+        button("Назад",this::finish);
+    }
+    private void nameOptions(){
+        boolean enabled=VoiceProfiles.trustNames(this);
+        Runnable back=()->menu(2);
+        sheet.page("Пользователи Luma","Выбор по имени",
+            "Если включить, любой с пультом сможет сказать «Это я, Саша» и получить доступ к памяти и YouTube указанного профиля до конца разговора. Выбор доступен при включённом распознавании.",back);
+        sheet.action(enabled?"Выключить":"Разрешить выбор по имени",()->{
+            VoiceProfiles.trustNames(this,!enabled);back.run();
+        });
+        sheet.action("Назад",back);
     }
     private void manage(String user){
         try{
@@ -172,9 +132,9 @@ public final class SpeakerSetup extends Activity {
     }
     private void personalMemory(VoiceProfiles.Person p){
         boolean enabled=getSharedPreferences("voice",0).getBoolean("memory",true);
-        page("Память   ·   "+p.name,p.automatic?"Автозапоминание включено":"Только по просьбе",
+        page("Память  ·  "+p.name,p.automatic?"Автозапоминание включено":"Только по просьбе",
             (enabled?"":"Память всех профилей приостановлена в настройках Luma. ")+
-            "Я могу узнавать твои вкусы из разговора. Чтобы пропустить фразу, скажи «Это не запоминай». Выключение сохраняет прежние записи.");
+            "Я могу узнавать твои вкусы из разговора. Чтобы пропустить фразу, скажи «Это не запоминай». Выключение сохраняет прежние записи.",()->manage(p.name));
         button(p.automatic?"Отключить авто":"Включить авто",()->{
             try{
                 if(VoiceProfiles.automatic(this,p,!p.automatic))personalMemory(VoiceProfiles.find(this,p.name));
@@ -182,16 +142,17 @@ public final class SpeakerSetup extends Activity {
             }catch(Exception e){notice("Не удалось открыть профиль.");}
         });
         button("Очистить память",()->{
-            page("Личная память","Удалить записи «"+p.name+"»?","Голос и привязка YouTube сохранятся.");
+            page("Личная память","Удалить записи «"+p.name+"»?","Голос и привязка YouTube сохранятся.",()->personalMemory(p));
             button("Назад",()->personalMemory(p));
             button("Очистить",()->notice(Memory.erase(this,p.id)?"Память очищена.":"Не удалось очистить память."));
         });
         button("Назад",()->manage(p.name));
     }
     private void remove(String profile){
+        Runnable back=profile==null?this::menu:()->manage(profile);
         page("Удаление",profile==null?"Удалить всех пользователей Luma?":"Удалить «"+profile+"»?",
-            "Голосовые признаки и личная память будут удалены с устройства. Аккаунты YouTube сохранятся.");
-        button("Назад",this::menu);
+            "Голосовые признаки и личная память будут удалены с устройства. Аккаунты YouTube сохранятся.",back);
+        button("Отмена",back);
         button("Удалить",()->{
             try{if(profile==null?VoiceProfiles.erase(this):VoiceProfiles.remove(this,profile))menu();
                 else notice("Не удалось удалить профиль.");}
@@ -199,16 +160,16 @@ public final class SpeakerSetup extends Activity {
         });
     }
     private void youtube(String user,String current){
-        page("Сервисы","Как подписан твой профиль в YouTube?",
-            "Укажи имя из списка «Кто смотрит?». Для отключения привязки оставь поле пустым.");
+        page("Сервисы","Как называется твой профиль YouTube?",
+            "Укажи имя из списка «Кто смотрит?». Для отключения привязки оставь поле пустым.",direct?this::exit:()->manage(user));
         EditText value=field("Имя профиля YouTube",current);
         button("Сохранить",()->{
             try{
                 if(VoiceProfiles.link(this,user,value.getText().toString().trim()))notice("Привязка обновлена.");
-                else value.setError("Нужно имя без почты и PIN.");
+                else sheet.error(value,"Нужно имя без почты и PIN.");
             }catch(Exception e){notice("Не удалось сохранить привязку.");}
         });
-        button("Пропустить",this::exit);
+        button("Назад",sheet::back);
     }
     private void consent(){
         page("Личный профиль","Буду узнавать твой голос и помнить, что тебе нравится.",
@@ -231,12 +192,12 @@ public final class SpeakerSetup extends Activity {
         if(seed.isEmpty())button("Сказать имя",this::dictate);
         button("Далее",()->{
             String value=input.getText().toString().trim();
-            if(!People.nameAllowed(value)){input.setError("Нужно короткое имя без цифр или кодов.");return;}
+            if(!People.nameAllowed(value)){sheet.error(input,"Нужно короткое имя без цифр или кодов.");return;}
             try{
                 List<String> list=VoiceProfiles.names(this);
                 if(legacy==null&&list.size()>=12){notice("В Luma уже 12 профилей.");return;}
                 for(String s:list)if(!s.equals(legacy)&&Recall.norm(s).equals(Recall.norm(value))){
-                    input.setError("Это имя уже есть. Выбери другое или открой «Пользователи Luma».");return;
+                    sheet.error(input,"Это имя уже есть. Выбери другое или открой «Пользователи Luma».");return;
                 }
             }catch(Exception e){notice("Не удалось открыть список пользователей.");return;}
             name=value;
@@ -250,7 +211,7 @@ public final class SpeakerSetup extends Activity {
         page("Знакомство","Слушаю. Скажи, как тебя зовут.","Микрофон пульта включён. Имя распознаётся на устройстве.");
         button("Ввести вручную",()->{clear();enterName("");});
         dictation=new Speech(this,new Speech.Listener(){
-            public void level(float power){runOnUiThread(()->{if(id==generation)bubble.level(power);});}
+            public void level(float power){runOnUiThread(()->{if(id==generation)sheet.power(power);});}
             public void partial(String text){}
             public void heard(String text){finishName(People.display(text));}
             public void failed(String reason){finishName("");}
@@ -265,19 +226,19 @@ public final class SpeakerSetup extends Activity {
         dictation.listen(null);
     }
     private void prompt(int i,String hint){
-        page("Голос   ·   "+(i+1)+" из "+samples.length,i==0?"Приятно познакомиться, "+name+"!":"Теперь следующая фраза.",
-            hint+"Приглуши телевизор. Нажми «Записать» и прочти фразу после сигнала на экране.\n\n«"+PHRASES[i]+"»");
+        page("Голос  ·  Фраза "+(i+1)+" из "+samples.length,i==0?"Приятно познакомиться, "+name+"!":"Теперь следующая фраза.",
+            hint+"Приглуши телевизор. Нажми «Записать» и прочти фразу после сигнала на экране.");
+        sheet.note("«"+PHRASES[i]+"»");
         button("Записать",()->record(i));button("Отмена",this::exit);
     }
     private void status(int id,String text){
-        runOnUiThread(()->{if(generation==id&&running)bubble.say(text);});
+        runOnUiThread(()->{if(generation==id&&running){sheet.power(0);sheet.message(text);speak("");}});
     }
     private void record(int i){
         final int id=++generation;running=true;
-        page("Голос   ·   "+(i+1)+" из "+samples.length,"Готовлю микрофон…","«"+PHRASES[i]+"»");
-        progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-        progress.setMax(7000);progress.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff90b6ff));
-        card.addView(progress,2,new LinearLayout.LayoutParams(-1,dp(9)));
+        page("Голос  ·  Фраза "+(i+1)+" из "+samples.length,"Готовлю микрофон…","");
+        sheet.note("«"+PHRASES[i]+"»");
+        progress=sheet.progress();
         button("Отмена",this::exit);
         new Thread(()->{
             byte[] pcm=new byte[RemotePcm.HZ*2*7];
@@ -297,7 +258,15 @@ public final class SpeakerSetup extends Activity {
                         if(pos>=display){
                             display=pos+3200;
                             int elapsed=pos/32;
-                            runOnUiThread(()->{if(id==generation)progress.setProgress(elapsed);});
+                            int count=Math.min(pos/2,1600);
+                            double energy=0;
+                            for(int k=pos-count*2;k<pos;k+=2){
+                                int s=(pcm[k]&255)|(pcm[k+1]<<8);energy+=(double)s*s;
+                            }
+                            float level=(float)Math.min(1,Math.sqrt(energy/Math.max(1,count))/2400);
+                            runOnUiThread(()->{if(id==generation&&running){
+                                progress.setProgress(elapsed);sheet.power(level);
+                            }});
                         }
                     }
                     if(pos<pcm.length&&id==generation)throw new IllegalStateException();
@@ -350,6 +319,6 @@ public final class SpeakerSetup extends Activity {
     }
     @Override protected void onDestroy(){
         if(prompts!=null){prompts.shutdown();prompts=null;}
-        clear();if(dialog!=null)dialog.dismiss();super.onDestroy();
+        clear();super.onDestroy();
     }
 }

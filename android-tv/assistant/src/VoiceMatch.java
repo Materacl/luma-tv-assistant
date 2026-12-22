@@ -31,6 +31,9 @@ final class VoiceMatch {
         return normalize(mean)?mean:null;
     }
     static String pick(double[] query,Map<String,double[]> enrolled){
+        return pick(query,enrolled,false);
+    }
+    static String pick(double[] query,Map<String,double[]> enrolled,boolean brief){
         if(query==null||query.length!=SIZE||!normalize(query))return "";
         String name="";
         double best=-1,second=-1;
@@ -41,7 +44,7 @@ final class VoiceMatch {
             if(score>best){second=best;best=score;name=entry.getKey();}
             else if(score>second)second=score;
         }
-        return best>=.62&&best-second>=.12?name:"";
+        return best>=(brief?.70:.62)&&best-second>=(brief?.16:.12)?name:"";
     }
     /** Bounded 16 kHz PCM for the current handheld session, indexed by Live's transmitted audio time. */
     static final class Audio {
@@ -59,17 +62,19 @@ final class VoiceMatch {
         synchronized void transcript(boolean fresh,long from,long until){
             if(fresh){previousEnd=Math.max(previousEnd,end);start=-1;end=-1;}
             if(from<0||until<from||until>cursor/MS+1000)return;
-            if(from<previousEnd)return;
+            if(until<=previousEnd)return;
+            from=Math.max(previousEnd,from);
             if(start<0)start=from;
             end=Math.max(end,until);
         }
         synchronized byte[] utterance(){
-            if(closed||start<0||end-start<1300)return null;
+            if(closed||start<0||end-start<600)return null;
             // Timestamps mark recognized words, often several syllables after
             // speech began. Include the onset, without reusing a previous turn.
             long lead=start<=1300&&previousEnd<0?start:180;
             long a=Math.max(Math.max(0,previousEnd),start-lead)*MS,b=Math.min(cursor,(end+200)*MS);
-            if(a<cursor-ring.length||b-a<1300*MS)return null;
+            a=Math.max(a,cursor-ring.length);
+            if(b-a<950*MS)return null;
             a=Math.max(a,b-10500*MS);
             byte[] out=new byte[(int)(b-a)];
             int pos=(int)(a%ring.length),n=Math.min(out.length,ring.length-pos);

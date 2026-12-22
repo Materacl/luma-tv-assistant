@@ -95,7 +95,7 @@ public final class Captions extends Service {
                     emit("stored",DeviceKey.install(Captions.this,blob));return;
                 }
                 if("network".equals(mode)||"verify".equals(mode)){
-                    okhttp3.OkHttpClient http=Live.viaVpn(Captions.this);
+                    okhttp3.OkHttpClient http=Live.http();
                     okhttp3.Request.Builder req=new okhttp3.Request.Builder()
                         .url("https://api.openai.com/v1/models/gpt-live-1.2");
                     if("verify".equals(mode))req.header("Authorization","Bearer "+DeviceKey.read(Captions.this));
@@ -129,7 +129,7 @@ public final class Captions extends Service {
                         draw(()->bubble.level((float)Math.min(1,Math.sqrt(v/2600))));
                     }else return; // Only microphone PCM, all tool decisions and results stay on the TV.
                 }
-            }catch(java.net.NoRouteToHostException e){emit("error","VPN недоступен для Luma");}
+            }catch(java.net.NoRouteToHostException e){emit("error","Нет подключения к интернету");}
             catch(EOFException e){}
             catch(Exception e){emit("error",e.getClass().getSimpleName());}
             finally{if(live!=null)live.stop();}
