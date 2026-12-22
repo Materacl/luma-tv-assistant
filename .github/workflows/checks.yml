@@ -1,0 +1,32 @@
+name: Luma checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Check Android command schema and run JVM tests
+        run: python -B android-tv/assistant/build.py --test
+      - name: Run companion tests
+        run: |
+          python -m pip install --only-binary=:all: --require-hashes -r scripts/tv-requirements.txt
+          python -B -m unittest discover -s scripts -p 'test_*.py'
+          node --check scripts/tv-audio.js

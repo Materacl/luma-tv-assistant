@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luma · Android TV</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101113;color:#fafafa;font:15px system-ui}
+main{width:min(100%,max(690px,calc((100dvh - 244px)*16/9 + 40px)));margin:auto;padding:clamp(12px,2.4vw,22px)}
+header,footer,.group{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{font-size:21px;margin:0;font-weight:580}
+#state{font-size:14px;color:#93e5c4;font-variant-numeric:tabular-nums}
+#state[data-warn]{color:#eab069}
+section{position:relative;overflow:hidden;aspect-ratio:16/9;background:#080808;border-radius:12px;margin:12px 0}
+img{position:absolute;width:100%;height:100%;object-fit:contain}
+img:not([src]){display:none}
+button,select{color:white;background:#292d33;padding:10px 14px;border:0;border-radius:10px;font:inherit;cursor:pointer}
+button:hover,select:hover{background:#414750}
+button:focus-visible,select:focus-visible{outline:2px solid #93e5c4}
+footer,p{color:#acb2bb;font-size:13px}p{line-height:1.55}
+#note{position:absolute;inset:auto 0 0;background:#000b;text-align:center;padding:12px;font-size:14px}
+#note:empty{display:none}
+[hidden]{display:none!important}
+svg{width:17px;height:17px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:37px}
+button:disabled,select:disabled,input:disabled{opacity:.55;cursor:default}
+footer .group{justify-content:flex-start}
+footer button,footer select{padding:9px 11px}
+.audioControls{gap:10px}
+#sound[aria-pressed=true]{color:#a1efd4;background:#183830}
+#sound[aria-pressed=false] .waves,#sound[aria-pressed=true] .off{display:none}
+#volume{width:76px;margin:0;accent-color:#e4e6eb;cursor:pointer}
+#luma{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 15px;margin-top:12px;background:#070809;border:1px solid #25272c;border-radius:16px;font-size:13px}
+.orb{width:42px;height:42px;border-radius:50%;overflow:hidden;flex:none;background:linear-gradient(180deg,#2c5ee6 6%,#5584f2 44%,#c2d6ff 74%,#90b0ff);position:relative;transform:scale(var(--pulse,1));transition:transform .12s}
+.orb:after{content:"";position:absolute;inset:-25% -38%;background:radial-gradient(ellipse 32% 17% at 25% 63%,#fff9,transparent),radial-gradient(ellipse 39% 20% at 66% 74%,#fff,transparent),radial-gradient(ellipse 20% 27% at 80% 56%,#daebff98,transparent);filter:blur(1px)}
+#luma.live .orb:after{animation:drift 2s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(-9%,-4%) rotate(-12deg)}to{transform:translate(12%,3%) rotate(9deg)}}
+.identity{flex:1;min-width:110px}
+.identity b{font-weight:550;font-size:16px}
+#liveStatus{display:block;color:#aab1bd;margin-top:3px;line-height:1.35;font-variant-numeric:tabular-nums}
+#luma.live #liveStatus{color:#9bc1ff}
+#talk{background:#f1f3f6;color:#111419;font-weight:550}
+#talk:hover{background:#dce7fe}
+#talk[aria-pressed=true]{color:#ffb5af;background:#451b20}
+#talk[aria-pressed=false] .stop,#talk[aria-pressed=true] .mic{display:none}
+#mic{max-width:clamp(180px,30vw,345px);padding:10px 12px;text-overflow:ellipsis}
+#words{flex-basis:100%;margin:0;padding:10px 0 0;border-top:1px solid #22262c;font-size:16px;line-height:1.45;max-height:7.8em;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap}
+#words div+div{margin-top:5px}
+#words [data-speaker=user]{color:#aacaFF}
+#words [data-speaker=action]{color:#93e5c4;font-size:14px}
+#words [data-speaker=notice]{color:#f5bf7d;font-size:14px}
+#meter{margin-top:5px;max-width:180px;height:4px;background:#282c32;border-radius:4px;overflow:hidden;display:none}
+#meter i{height:100%;display:block;background:linear-gradient(90deg,#78a2ff,#93e5c4);transform-origin:left;transform:scaleX(0);transition:transform 60ms}
+#luma.live #meter{display:block}
+#words:empty,#audioError:empty{display:none}
+#audioError{color:#ffc383;margin:10px 0 0}
+#summary{margin:9px 0 0;text-wrap:pretty}
+@media(max-width:750px){
+  footer{justify-content:flex-start}
+  .audioControls{flex:1}
+  #zoom{margin-left:auto}
+  #luma{gap:10px}
+  .identity{min-width:calc(100% - 60px)}
+  #mic{flex:1;max-width:calc(100% - 176px);min-width:110px}
+  #talk{flex:auto}
+}
+@media(max-width:430px){#mic{max-width:100%;flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.orb:after{animation:none!important}}
+</style>
+<main>
+<header><h1>Luma · Android TV</h1><span id="state" aria-live="off">Получаю изображение…</span></header>
+<section id="screen"><img id="shot" alt="Экран Android TV"><div id="note"></div></section>
+<footer>
+<div class="group">
+<button id="pause">Остановить показ</button>
+<select id="rate" title="Обновление" aria-label="Обновление">
+<option value="1000">Каждую секунду</option>
+<option value="3000">Раз в 3 секунды</option>
+<option value="10000">Раз в 10 секунд</option>
+</select>
+<select id="size" title="Разрешение" aria-label="Разрешение">
+<option value="frame">960 × 540</option><option value="detail" selected>1280 × 720</option>
+</select></div>
+<div class="group audioControls" id="soundBar" hidden>
+<button id="sound" aria-pressed="false" title="Звук с устройства">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg>
+<span id="soundText">Звук ТВ</span></button>
+<input type="range" min="0" max="100" value="60" aria-label="Громкость ТВ на компьютере" id="volume">
+</div>
+<button id="zoom">Во весь экран</button>
+</footer>
+<p id="audioError" role="status"></p>
+<div id="luma" hidden>
+<div class="orb" aria-hidden="true"></div>
+<div class="identity"><b>Luma</b><span id="liveStatus" role="status">Микрофон выключен</span><div id="meter" aria-hidden="true"><i></i></div></div>
+<select id="mic" aria-label="Микрофон компьютера" title="Микрофон компьютера"></select>
+<button id="talk" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">
+<g class="mic"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 7v3m-3 0h6"/></g>
+<rect class="stop" x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>
+<span id="talkText">Говорить с Luma</span></button>
+<div id="words" dir="auto"></div>
+</div>
+<p id="summary">Скрытие вкладки приостанавливает показ. Изображение не записывается.</p>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+let active=true, busy=false, timer, version=0, url, last="";
+function clearFrame(){
+  el("shot").removeAttribute("src");
+  if(url)URL.revokeObjectURL(url);
+  url=null;
+}
+async function refresh(){
+  if(!active||document.hidden||busy)return;
+  const ticket=version, start=performance.now();
+  busy=true;
+  let delay=+el("rate").value;
+  try{
+    const r=await fetch("./"+el("size").value,{headers:{"X-Luma-View":"1"},cache:"no-store",signal:AbortSignal.timeout(12000)});
+    if(!r.ok)throw Error();
+    const data=await r.blob();
+    if(ticket!==version)return;
+    el("size").hidden = data.type === "image/png";
+    const next=new Image();
+    next.src=URL.createObjectURL(data);
+    try{await next.decode()}catch(e){URL.revokeObjectURL(next.src);throw e}
+    if(ticket!==version){URL.revokeObjectURL(next.src);return}
+    const old=url;
+    el("shot").src=url=next.src;
+    if(old)URL.revokeObjectURL(old);
+    last=new Date().toLocaleTimeString("ru-RU");
+    el("state").textContent="● Кадр в "+last;
+    el("state").removeAttribute("data-warn");
+    el("note").textContent="";
+  }catch{
+    if(ticket!==version)return;
+    el("state").textContent="Нет связи с Android TV";
+    el("state").setAttribute("data-warn","");
+    el("note").textContent=(last?"Последний кадр в "+last+". ":"")+"Повторяю подключение…";
+    delay=6000;
+  }finally{
+    busy=false;
+    if(active&&!document.hidden)timer=setTimeout(refresh,ticket===version?Math.max(80,delay-performance.now()+start):0);
+  }
+}
+function show(){
+  ++version;clearTimeout(timer);
+  if(!active||document.hidden){
+    clearFrame();last="";el("note").textContent="";el("state").textContent="Показ остановлен";return
+  }
+  refresh()
+}
+el("rate").onchange=el("size").onchange=show;
+el("pause").onclick=()=>{active=!active;el("pause").textContent=active?"Остановить показ":"Продолжить показ";show()};
+el("zoom").onclick=()=>el("screen").requestFullscreen();
+document.addEventListener("visibilitychange",show);
+show();
+</script>
+<script src="./audio.js"></script>
+</html>

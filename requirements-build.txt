@@ -1,0 +1,5 @@
+# Tested with CPython 3.13 (64-bit)
+numpy==2.3.4
+onnx==1.19.1
+onnxruntime==1.23.2
+tokenizers==0.22.1

@@ -1,0 +1,2 @@
+# Optional. Only used at setup time to wrap the project key for the device.
+cryptography==48.0.0

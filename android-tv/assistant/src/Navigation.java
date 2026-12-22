@@ -1,0 +1,32 @@
+package io.github.materacl.luma;
+
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+/** Per-request limits, including steps proposed by the model while recovering from a failed action. */
+final class Navigation {
+    static final int LIMIT=18;
+    private static final Pattern AUDIO=Pattern.compile("(?iu)звук|слыш|говор|сказа|сказал|произн|прозвуч|обсуж|разговор|поют|играет|звучит|музык|песн|послуш|прослуш|переве|перевод|реч[ьи]|аудио|реплик|язык|диалог|о ч[её]м|что происходит|что там происходит|sound|listen|hear|speak|said|saying|audio|translate|song|music|what.s happening");
+    static boolean soundRequested(String q){
+        String s=q.toLowerCase(Locale.ROOT);
+        return AUDIO.matcher(s).find()&&!s.matches(".*(?:без звука|не слушай|не передавай|не отправляй|только картин|только изображ|только кадр|no audio|without (?:audio|sound)).*");
+    }
+    static boolean cancel(String delta){
+        String s=Recall.norm(delta);
+        return s.matches("(?:(?:лума|luma|пожалуйста|please) )?(?:стоп|стой|отмени|отмена|перестань|хватит|отбой|не надо|stop|cancel|never mind)(?: пожалуйста| please)?");
+    }
+    private int total,blocked,repeats;
+    private String previous="";
+    private boolean unchanged;
+    boolean step(){return ++total<=LIMIT;}
+    boolean started(){return total!=0;}
+    void newTurn(){total=blocked=repeats=0;previous="";unchanged=false;}
+    boolean allow(String action){
+        if(blocked>=2)return false;
+        if(!action.equals(previous)){previous=action;repeats=1;unchanged=false;return true;}
+        if(unchanged||action.equals("ok")||action.startsWith("submit")||repeats>=3){blocked++;return false;}
+        repeats++;return true;
+    }
+    void observed(boolean noChange){unchanged=noChange;}
+    boolean stopped(){return blocked>=2||total>LIMIT;}
+}
