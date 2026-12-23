@@ -9,7 +9,7 @@
 Download the ARM64 APK and `SHA256SUMS.txt` from the [latest release](https://github.com/Materacl/luma-tv-assistant/releases/latest). Compare the APK’s SHA-256 digest with the entry for that file. For example, on Windows use PowerShell.
 
 ~~~powershell
-Get-FileHash .\Luma-1.8.1-arm64-v8a.apk -Algorithm SHA256
+Get-FileHash .\Luma-1.8.2-arm64-v8a.apk -Algorithm SHA256
 ~~~
 
 Open the APK in a file manager on the TV. To install from a trusted computer instead, use [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools). Connect your TV and approve debugging on the device. Replace `SERIAL` below with the identifier in the first column of `adb devices`.
@@ -18,7 +18,7 @@ Open the APK in a file manager on the TV. To install from a trusted computer ins
 adb devices
 adb -s SERIAL shell getprop ro.build.version.sdk
 adb -s SERIAL shell getprop ro.product.cpu.abilist
-adb -s SERIAL install -r Luma-1.8.1-arm64-v8a.apk
+adb -s SERIAL install -r Luma-1.8.2-arm64-v8a.apk
 ~~~
 
 Check for SDK 33 or higher and `arm64-v8a` in the ABI list. Updates require the same signing certificate. If Android reports a signature mismatch, check the origin of both builds. Uninstalling erases local data, including enrolled profiles.
@@ -67,11 +67,11 @@ Open Luma and press **Right**. Choose **Theme** below **Language**, select **Dar
 
 If Android lets you choose a voice assistant, select Luma in system settings. Luma accepts `ASSIST`, `VOICE_ASSIST` and `WEB_SEARCH`. Some devices reserve the microphone button for system search. You can always open Luma and press **OK** after [setup](#gpt-live).
 
-For the conversation panel over other apps, allow Luma to display over other apps and enable screen control. **Back** ends a conversation. **OK** can also end a session started from the remote. Luma buffers up to 15 seconds of speech in RAM while connecting. You can interrupt a reply. After 15 seconds without speech or a spoken reply, Luma ends the conversation. Connection loss and service limits can also end a session.
+For the conversation panel over other apps, allow Luma to display over other apps and enable screen control. Press the **microphone button** once to start and again to stop, including while Luma is connecting or speaking. A [spare button](#activation-button) works the same way. If Android intercepts the second press, use **Back** or **OK**. Luma buffers up to 15 seconds of speech in RAM while connecting. You can interrupt a reply. After 15 seconds without speech or a spoken reply, Luma ends the conversation. Connection loss and service limits can also end a session.
 
 ## Activation button
 
-The default behavior is unchanged. To add a shortcut when the usual microphone button is missing or reserved, use a spare button that Android delivers to Luma.
+To add a shortcut when the usual microphone button is missing or reserved, use a spare button that Android delivers to Luma.
 
 1. Open Luma and press **Right → Activation button**.
 2. If prompted, select **Open Accessibility settings**. Enable **Luma · Screen control** only if you accept the [access it grants](#screen-control-and-video-audio). Return to Luma and open **Activation button** again.
@@ -116,6 +116,10 @@ Voice comparison happens on the TV. It can make mistakes. Do not rely on it to a
 **Choose by name** is optional and off by default. With voice recognition enabled, select **Luma profiles → Choose by name → Allow selection by name**. Say “It’s me, Alex” or “My name is Alex” using an existing Luma profile name. The name takes priority over voice matching until you introduce yourself again or end the session. A request to switch YouTube profiles alone does not change the Luma user.
 
 **Anyone with the remote who knows a profile name can access its memory and YouTube link when this option is enabled.** End the conversation before handing over the remote.
+
+To save a fact, say “Remember that I use Atlas for movies.” If Luma cannot identify you and **Choose by name** is enabled, it can ask which profile to use. Reply with the profile name, such as “Alex.” The request stays in memory on the TV for the next reply only, for up to 30 seconds within the same conversation. Cancel, change the subject or end the conversation to discard the pending request. Wait for confirmation before assuming it was saved.
+
+If **Choose by name** is off, repeat the request in a longer phrase so Luma can match your voice. Check **Right → Memory** if saving is paused.
 
 Automatic memory can learn a lasting preference such as “I love jazz without vocals.” A single request to play jazz does not establish a preference.
 

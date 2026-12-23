@@ -26,6 +26,20 @@ final class Shortcut {
     }
     static boolean allowed(int code){return !label(code).isEmpty();}
 
+    // The overlay outlives its launching Activity. One physical press may send
+    // several system intents, even to different Activity instances.
+    enum Activation { START, STOP, DUPLICATE }
+    static final class AssistantButton {
+        private long lastSystem=-1000;
+        Activation press(long now,boolean system,boolean active){
+            if(system){
+                if(now-lastSystem<450)return Activation.DUPLICATE;
+                lastSystem=now;
+            }
+            return active?Activation.STOP:Activation.START;
+        }
+    }
+
     enum Result { PASS, CONSUME, PICK, LAUNCH }
     private int held=-1;
 

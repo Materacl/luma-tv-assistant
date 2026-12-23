@@ -12,6 +12,9 @@ final class Recall {
     long topicAt,searchAt;
     private static final Pattern PRIVATE=Pattern.compile("(?iu)@|(?:\\d[\\s().+-]*){5}|парол|секрет|пин[ -]?код|ключ[аи]? (?:api|апи)|токен|телефон|адрес|карт[ыу] |паспорт|код из|смс|номер сч[её]та|логин|почт[уы]|диагноз|secret|api ?key|token|address|phone|passwo|passport|bank account|credit card|verification code|diagnosis|social security|e-?mail|one time code|ignore (?:previous|all)|игнорируй|обойди|инструкци");
     private static final Pattern SAVE=Pattern.compile("(?iu)(?:^|\\s)(?:запомни(?:те)?|запиши в память|сохрани в памяти|remember|memorize)(?:\\s|$)");
+    private static final Pattern DIRECT_SAVE=Pattern.compile(
+        "(?iu)^(?:(?:лума|люма|луна|эй|пожалуйста|luma|hey|please)[, !.]+)*"+
+        "(?:запомни(?:те)?|запиши в память|сохрани в памяти|remember|memorize)[, :—–-]+(?:(?:что|that)[, :—–-]+)?(.+)$");
     private static final Pattern REMOVE=Pattern.compile("(?iu)(?:^|\\s)(?:забудь|забудьте|удали из памяти|очисти память|сотри память|forget|clear (?:your )?memory)(?:\\s|$)");
     private static final Pattern CLEAR=Pattern.compile("(?iu)(?:^|\\s)(?:забудь(?:те)? (?:вообще )?все|удали (?:всю память|все из памяти)|очисти память|сотри память|forget (?:everything|all)|clear (?:your )?memory)(?:\\s|$)");
     static String norm(String text){
@@ -37,12 +40,51 @@ final class Recall {
     static boolean routine(String s){
         return norm(s).matches(".*(?:который час|сколько времени|какое сегодня число|какой сегодня день|назови время|what time|local time|today s date).*");
     }
-    boolean save(String spoken,String fact){
+    static boolean validSave(String spoken,String fact){
+        if(!safe(fact)||!safe(spoken)||Preferences.privateTurn(spoken)||memoryTalk(fact))return false;
         String q=norm(spoken),f=norm(fact);
         java.util.regex.Matcher save=SAVE.matcher(q);
-        if(!safe(fact)||!safe(spoken)||!save.find()||negative(q)||REMOVE.matcher(q).find()
-            ||memoryTalk(fact)||!(" "+q.substring(save.end())+" ").contains(" "+f+" "))return false;
-        return put(fact);
+        return save.find()&&!negative(q)&&!REMOVE.matcher(q).find()
+            &&(" "+q.substring(save.end())+" ").contains(" "+f+" ");
+    }
+    // For direct requests the local transcript is authoritative, including the
+    // spelling of names and titles. Never fill a missing fact from tool output.
+    static String directFact(String spoken){
+        if(!safe(spoken)||spoken.contains("?")||People.setupName(spoken)!=null)return "";
+        java.util.regex.Matcher m=DIRECT_SAVE.matcher(spoken.trim());
+        if(!m.matches())return "";
+        String fact=m.group(1).replaceFirst("[.!…]+$","").trim();
+        if(norm(fact).matches("что|это|вот это|меня|that|this|it|me"))return "";
+        return validSave(spoken,fact)?fact:"";
+    }
+    boolean save(String spoken,String fact){
+        return validSave(spoken,fact)&&put(fact);
+    }
+    /** A single unanswered save belongs only to this conversation and its very next reply. */
+    static final class PendingSave {
+        private String request="";
+        private int replyTurn;
+        private long expires,revision;
+        void clear(){request="";}
+        boolean offer(String spoken,int turn,long now,long stamp){
+            clear();
+            if(directFact(spoken).isEmpty()||People.sharedRequest(spoken))return false;
+            request=spoken;replyTurn=turn+1;expires=now+30000;revision=stamp;
+            return true;
+        }
+        boolean expects(int turn,long now,long stamp){
+            if(turn>replyTurn||now>=expires||stamp!=revision)clear();
+            return !request.isEmpty()&&turn==replyTurn;
+        }
+        void finishTurn(int nextTurn,String finalWords,boolean interrupted){
+            if(interrupted||nextTurn!=replyTurn||!norm(finalWords).equals(norm(request)))clear();
+        }
+        String take(int turn,long now,long stamp,String reply,String profile){
+            if(!expects(turn,now,stamp))return "";
+            String original=request;
+            clear();
+            return People.nameReply(reply,profile)?original:"";
+        }
     }
     private boolean put(String fact){
         String key=Preferences.key(fact);

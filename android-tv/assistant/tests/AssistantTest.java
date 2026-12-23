@@ -5,6 +5,44 @@ import java.nio.ByteOrder;
 import java.util.Arrays;
 
 public final class AssistantTest {
+    private static void explicitSaves(){
+        String phrase="Лума, запомни, что Atlas — приложение для просмотра кино.";
+        String fact="Atlas — приложение для просмотра кино";
+        assert Recall.directFact(phrase).equals(fact);
+        assert Recall.directFact("Please remember that Atlas is a movie app.").equals("Atlas is a movie app");
+        assert Recall.directFact("Запомни что Атлас это приложение для просмотра кино").equals("Атлас это приложение для просмотра кино");
+        Recall r=new Recall();
+        assert r.save(phrase,fact);
+        assert r.facts.size()==1&&r.facts.contains(fact);
+        assert RecallSearch.select(r.facts,"Что такое Atlas?",null,java.util.Map.of()).equals(java.util.List.of(fact));
+        Recall.PendingSave pending=new Recall.PendingSave();
+        for(String s:java.util.List.of("Запомни меня", "Запомни", "Запомни это", "remember me",
+                "Не запоминай это","Запомни мой пароль котик","Запомни блюз, но это не сохраняй",
+                "Remember this", "Please remember my password","Что значит запомни этот фильм",
+                "Запомни для всех фильм Атлас","запомни первый фильм и забудь всё"))
+            assert !pending.offer(s,1,100,5):s;
+        assert pending.offer(phrase,4,200,5);
+        pending.finishTurn(5,phrase,false);
+        assert !pending.expects(4,300,5)&&pending.expects(5,400,5);
+        assert pending.take(5,500,5,"Это я, Кира","Кира").equals(phrase);
+        assert pending.take(5,600,5,"Кира","Кира").isEmpty();
+        for(String reply:java.util.List.of("Отмена","Кира?","Кира не надо","Кто такая Кира","Это я, Даша","Кира, включи фильм")){
+            assert pending.offer(phrase,7,10,1);
+            assert pending.take(8,20,1,reply,"Кира").isEmpty();
+        }
+        assert pending.offer(phrase,4,0,1)&&pending.take(5,30000,1,"Кира","Кира").isEmpty();
+        assert pending.offer(phrase,4,0,1)&&pending.take(6,2000,1,"Кира","Кира").isEmpty();
+        assert pending.offer(phrase,4,0,1)&&pending.take(5,2000,2,"Кира","Кира").isEmpty();
+        assert pending.offer(phrase,4,0,1);
+        pending.finishTurn(5,phrase+" Не сохраняй.",false);
+        assert !pending.expects(5,1400,1);
+        assert pending.offer(phrase,4,0,1);
+        pending.finishTurn(5,phrase,true);
+        assert !pending.expects(5,1400,1);
+        assert pending.offer(phrase,4,0,1);
+        pending.clear();
+        assert pending.take(5,2000,1,"Кира","Кира").isEmpty();
+    }
     private static void memory(){
         Recall r=new Recall();
         assert r.save("Лума, запомни, что я люблю джаз.", "Я люблю джаз");
@@ -154,7 +192,7 @@ public final class AssistantTest {
         assert before.matches(new FrameCheck(rgb));
     }
     public static void main(String[] args){
-        memory();preferences();media();navigation();
+        memory();explicitSaves();preferences();media();navigation();
         System.out.println("Assistant checks OK: memory, expiry, consent gates, 8s PCM, WAV, navigation");
     }
 }

@@ -147,6 +147,12 @@ public final class ProfilesTest {
         assert session.introduce("Меня зовут Иван",users)&&session.selected().isEmpty();
         assert session.introduce("Это я, Пётр",List.of("Пётр","Петр"))&&session.selected().isEmpty();
         session.clear();assert session.selected()==null;
+        assert session.answerName("Саша.",users)&&session.selected().equals("Саша");
+        assert !session.answerName("Саша?",users)&&!session.answerName("Я не Лена",users);
+        assert !session.answerName("Неизвестный",users);
+        assert session.answerName("Петр",List.of("Пётр","Петр"))&&session.selected().isEmpty();
+        assert session.introduce("I am Alex, remember that I like jazz",List.of("Alex"));
+        assert session.selected().equals("Alex");
         Recall alice=new Recall(),bob=new Recall();
         assert alice.save("Запомни, что я люблю джаз", "я люблю джаз");
         assert bob.save("Запомни, что я люблю классику", "я люблю классику");

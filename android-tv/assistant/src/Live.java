@@ -133,7 +133,7 @@ final class Live extends WebSocketListener {
                 agent.put("instructions",agent.getString("instructions")+rule);
                 session.put("instructions",session.getString("instructions")+tr(R.string.yt_delegate));
             }
-            String guard=tr(R.string.context_guard);
+            String guard=tr(R.string.context_guard)+tr(R.string.save_guard);
             if(allowNames)guard+=tr(R.string.accept_name)+
                 tr(R.string.name_priority)+
                 tr(R.string.name_guard);
@@ -211,14 +211,17 @@ final class Live extends WebSocketListener {
             !ws.send("{\"type\":\"response.create\"}"))fail(tr(R.string.live_down));
     }
     private final People.NamedSession named=new People.NamedSession();
+    private final Recall.PendingSave pendingSave=new Recall.PendingSave();
     private String introductionChecked="";
     private boolean introduced;
     private void applyIntroduction(String phrase){
         if(!allowNames||truncated||cancelled||phrase.isEmpty()||phrase.equals(introductionChecked))return;
         introductionChecked=phrase;
-        if(!VoiceProfiles.enabled(app)||!VoiceProfiles.trustNames(app)||!People.mightIntroduce(phrase))return;
+        boolean reply=pendingSave.expects(turn,now(),Memory.revision());
+        if(!VoiceProfiles.enabled(app)||!VoiceProfiles.trustNames(app)||!reply&&!People.mightIntroduce(phrase))return;
         try{
-            if(!named.introduce(phrase,VoiceProfiles.names(app)))return;
+            List<String> names=VoiceProfiles.names(app);
+            if(!named.introduce(phrase,names)&&!(reply&&named.answerName(phrase,names)))return;
             introduced=true;checkedVoice=true;
             speaker=null;sessionOwner="";memory=null;
             skipAuto=false;contextSent=false;
@@ -269,6 +272,7 @@ final class Live extends WebSocketListener {
             profileReply=!abort&&!cancelled&&!screen.profileVerified(turn)&&
                 (profileTask||YouTubeProfiles.request(spoken.toString())&&YouTubeProfiles.safeRequest(spoken.toString(),false));
             turn++;steps.newTurn();previous="";
+            pendingSave.finishTurn(turn,spoken.toString(),abort||truncated||cancelled);
             if(abort){audio.clear();flush=true;}
             if(waiting!=null)complete(waiting,tr(R.string.interrupted));
             if(abort)cancelled=true;
@@ -321,6 +325,15 @@ final class Live extends WebSocketListener {
         // A generic memory.read proposed by the model must not expand an ordinary question into a profile dump.
         boolean narrow=recall&&"read".equals(args.optString("operation"))&&!RecallSearch.browse(request);
         boolean contextTool=narrow||"personal_context".equals(fn)&&(args.length()==0||args.length()==1&&args.has("preference"));
+        boolean saving=recall&&"save".equals(args.optString("operation"));
+        if(saving&&truncated){
+            complete(call,tr(R.string.memory_format));return;
+        }
+        if((saving||contextTool||recall&&"read".equals(args.optString("operation")))
+                &&!app.getSharedPreferences("voice",0).getBoolean("memory",true)){
+            pendingSave.clear();
+            complete(call,tr(R.string.memory_paused));return;
+        }
         if(contextTool){
             if(RecallSearch.skip(request)){
                 complete(call,tr(R.string.no_context));return;
@@ -392,17 +405,7 @@ final class Live extends WebSocketListener {
                 }
                 Object response;
                 if(contextTool||recall){
-                    if(bank==null)response=tr(R.string.memory_unavailable)+(allowNames?
-                        named.selected()!=null?tr(R.string.name_unknown):tr(R.string.suggest_name):
-                        desktop?tr(R.string.use_remote):tr(R.string.longer));
-                    else if(recall&&!narrow)response=bank.tool(args,request);
-                    else {
-                        String question;
-                        synchronized(this){if(!valid.getAsBoolean())return;question=spoken.toString().trim();}
-                        String selected=bank.context(question);
-                        String owner=who!=null&&who.personal()?"Luma · "+JSONObject.quote(who.name):"Android TV";
-                        response=selected.isEmpty()?owner+tr(R.string.no_matches):owner+" "+selected;
-                    }
+                    response=memoryReply(bank,who,args,request,contextTool,saving,valid);
                 }else if(control)response=Actions.onBox(app,name,valid);
                 else if(auto&&profile&&(who==null||!VoiceProfiles.enabled(app)))
                     response=tr(R.string.ask_profile);
@@ -422,12 +425,53 @@ final class Live extends WebSocketListener {
             }
         });
     }
+    private Object memoryReply(Memory bank,VoiceProfiles.Person who,JSONObject args,String request,
+                               boolean contextTool,boolean saving,java.util.function.BooleanSupplier valid)throws Exception{
+        String resume="";
+        synchronized(this){
+            if(!valid.getAsBoolean())return tr(R.string.interrupted);
+            boolean canName=allowNames&&VoiceProfiles.trustNames(app)&&VoiceProfiles.enabled(app);
+            String latest=spoken.toString().trim();
+            boolean unchanged=!truncated&&(request.equals(latest)||!latest.contains("?")&&
+                Recall.safe(latest)&&Recall.norm(request).equals(Recall.norm(latest)));
+            boolean direct=unchanged&&(saving||contextTool)&&!Recall.directFact(request).isEmpty();
+            if(bank==null){
+                if(desktop)return tr(R.string.use_remote);
+                if(!VoiceProfiles.enabled(app))return tr(R.string.recognition_paused);
+                if(canName&&direct&&pendingSave.offer(request,turn,now(),Memory.revision())){
+                    memoryAction=true;
+                    return tr(R.string.ask_save_name);
+                }
+                if(canName&&named.selected()!=null)return tr(R.string.name_unknown);
+                return tr(R.string.memory_unavailable)+(canName?tr(R.string.suggest_name):tr(R.string.longer));
+            }
+            // A profile name must come from the next microphone turn. A tool
+            // argument or a voice match alone cannot move a fact into a profile.
+            if(canName&&introduced&&who!=null&&who.personal()&&unchanged&&
+                    (saving||contextTool||"read".equals(args.optString("operation"))))
+                resume=pendingSave.take(turn,now(),Memory.revision(),request,who.name);
+            if(direct&&contextTool)resume=request;
+            if(!resume.isEmpty())memoryAction=true;
+            if((saving||!resume.isEmpty())&&!unchanged)return tr(R.string.memory_format);
+        }
+        if(!valid.getAsBoolean())return tr(R.string.interrupted);
+        if(!resume.isEmpty()){
+            JSONObject save=new JSONObject().put("operation","save").put("value",Recall.directFact(resume));
+            return bank.tool(save,resume);
+        }
+        if(!contextTool)return bank.tool(args,request);
+        String question;
+        synchronized(this){question=spoken.toString().trim();}
+        String selected=bank.context(question);
+        String owner=who!=null&&who.personal()?"Luma · "+JSONObject.quote(who.name):"Android TV";
+        return selected.isEmpty()?owner+tr(R.string.no_matches):owner+" "+selected;
+    }
     private void fail(String msg){
         if(!closed){stop();listener.failed(msg);}
     }
     synchronized void stop(){
         if(closed)return;
-        closed=true;ui.removeCallbacks(beginSetup);
+        closed=true;pendingSave.clear();ui.removeCallbacks(beginSetup);
         rememberTurn();
         if(voice!=null){voice.close();for(Frame f:pending)f.wipe();}
         pending.clear();audio.clear();

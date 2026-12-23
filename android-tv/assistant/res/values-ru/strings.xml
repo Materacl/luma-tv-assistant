@@ -28,7 +28,7 @@
     <string name="blue_button">"Синяя"</string>
     <string name="button_access">"Кнопка микрофона работает как раньше. Чтобы выбрать другую кнопку, включите службу Luma в специальных возможностях Android."</string>
     <string name="open_access">"Открыть специальные возможности"</string>
-    <string name="button_note">"Кнопка микрофона продолжит работать. Для вызова Luma можно добавить ещё одну кнопку. На некоторых пультах микрофон включается только штатной кнопкой."</string>
+    <string name="button_note">"Чтобы завершить разговор, нажмите ту же кнопку ещё раз. Можно добавить вторую кнопку. Некоторые пульты включают микрофон только штатной кнопкой."</string>
     <string name="choose_button">"Выбрать кнопку"</string>
     <string name="press_button">"Нажмите свободную кнопку"</string>
     <string name="button_hint">"Попробуйте цветную кнопку, Guide или Info. Кнопки навигации, громкости и питания не меняются. «Назад» отменяет выбор."</string>
@@ -262,9 +262,12 @@
     <string name="typing">"Ввожу текст…"</string>
     <string name="verifying">"Проверяю выбор…"</string>
     <string name="speaker_changed">"Собеседник сменился. Нажмите микрофон для нового разговора."</string>
-    <string name="memory_unavailable">"Личная память недоступна. Не используй прошлые ответы. "</string>
+    <string name="save_guard">" Всегда делегируй прямую просьбу запомнить факт, в том числе про приложения. Вызывай memory save даже для неизвестного собеседника. Если спросила имя профиля, сразу передай ответ с именем в personal_context. Подтверждай запись только после сообщения об успешном сохранении. "</string>
+    <string name="ask_save_name">"Спроси, в чей профиль Luma сохранить факт. Попроси назвать только имя следующей репликой. Запись ожидает ответа. Вызови personal_context даже для ответа из одного имени. Не проси повторять сам факт."</string>
+    <string name="recognition_paused">"Распознавание отключено. Чтобы использовать личную память, включите распознавание в разделе «Пользователи Luma»."</string>
+    <string name="memory_unavailable">"Luma не узнала собеседника. Не используй предыдущие личные данные. "</string>
     <string name="name_unknown">"Обращайся по названному имени. Подходящий профиль не найден. Можно создать его командой «Запомни меня»."</string>
-    <string name="suggest_name">"Предложи сказать «Это я» и имя профиля или продолжить без памяти."</string>
+    <string name="suggest_name">"Спроси имя профиля. Можно сказать «Это я» и имя."</string>
     <string name="use_remote">"Личный профиль доступен с пульта."</string>
     <string name="longer">"Попробуй более длинную фразу с пульта или настрой выбор по имени в разделе «Пользователи Luma»."</string>
     <string name="no_matches">". Нет совпадений."</string>
@@ -284,7 +287,7 @@
     <string name="check_internet">"Нет связи с GPT-Live. Проверьте подключение к интернету."</string>
     <string name="shared_memory">"Общая память Luma"</string>
     <string name="private_memory">"Личная память · "</string>
-    <string name="unknown_memory">"Личная память недоступна. Сначала нужно узнать голос."</string>
+    <string name="unknown_memory">"Не удалось подтвердить выбранный профиль. Проверьте раздел «Пользователи Luma»."</string>
     <string name="no_memory_changes">"У каждого пользователя своя память. Изменений нет."</string>
     <string name="cleared">" очищена. Старый контекст больше не используй."</string>
     <string name="disabled">"Память выключена в настройках Luma."</string>

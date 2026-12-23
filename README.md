@@ -11,7 +11,7 @@
 
 *The examples use scripted conversations and fictional profiles. The preview runs in your browser with the microphone off.*
 
-Press the microphone button on your remote to talk to Luma. You can pause a movie, find a video, ask about a scene or pick up a conversation from yesterday. Luma shows your words and its reply over the player. The clouds inside the orb move with your voice and Luma’s spoken reply. You can interrupt at any time.
+Press the microphone button on your remote to talk to Luma. Press it again to end the conversation. You can pause a movie, find a video, ask about a scene or pick up a conversation from yesterday. Luma shows your words and its reply over the player. The clouds inside the orb move with your voice and Luma’s spoken reply. You can interrupt at any time.
 
 **[Download the ARM64 APK](https://github.com/Materacl/luma-tv-assistant/releases/latest)** · [Set up GPT-Live](docs/SETUP.md#gpt-live) · [Build from source](docs/BUILD.md) · [Release notes](docs/releases)
 
@@ -47,6 +47,7 @@ Luma runs on **Android TV and Google TV with Android 13 or later and 64-bit ARM*
 | “Find a live jazz concert on YouTube and play the second result.” | GPT-Live and screen control. Enable screenshots for cards without text labels. |
 | “What’s happening in this scene?” | GPT-Live and screenshots. Video audio is optional. |
 | “Luma, remember me.” | GPT-Live, a TV remote with a microphone and consent to create a profile |
+| “Remember that I use Atlas for movies.” | GPT-Live and [memory](docs/SETUP.md#profiles-and-memory) enabled |
 | “I love jazz without vocals.” Then “Play some music for work.” | GPT-Live, a personal profile and automatic memory |
 | “Forget jazz.” | A unique match in the current memory |
 

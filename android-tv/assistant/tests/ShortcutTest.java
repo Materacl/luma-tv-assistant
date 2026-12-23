@@ -11,6 +11,15 @@ final class ShortcutTest {
         assert Shortcut.label(183).equals("Red");
         assert Shortcut.label(131).equals("F1");
         assert Shortcut.label(142).equals("F12");
+        Shortcut.AssistantButton button=new Shortcut.AssistantButton();
+        assert button.press(0,true,false)==Shortcut.Activation.START;
+        assert button.press(160,true,true)==Shortcut.Activation.DUPLICATE;
+        assert button.press(650,true,true)==Shortcut.Activation.STOP;
+        assert button.press(720,true,false)==Shortcut.Activation.DUPLICATE;
+        assert button.press(1500,true,false)==Shortcut.Activation.START;
+        assert button.press(1520,false,true)==Shortcut.Activation.STOP;
+        assert button.press(1700,false,false)==Shortcut.Activation.START;
+        assert button.press(2100,true,true)==Shortcut.Activation.STOP;
         Shortcut s=new Shortcut();
         int key=183;
         assert s.event(key,true,false,true,false,0)==PASS;

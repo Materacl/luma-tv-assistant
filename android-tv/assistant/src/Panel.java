@@ -28,7 +28,8 @@ public final class Panel extends Activity {
     private int restoreRow=LANGUAGE;
     private static final int KEY_ENTRY=41;
     private boolean asking,talking,startWhenVisible,enteringKey,welcome;
-    private long lastAssist=-1000;
+    private static final Shortcut.AssistantButton assistantButton=new Shortcut.AssistantButton();
+    private boolean startingOverlay;
     private Speech speech;
     private Live live;
     private AudioFocusRequest focus;
@@ -74,13 +75,24 @@ public final class Panel extends Activity {
     }
     private void opened(Intent i) {
         boolean fromRemote=remote(i);
-        // Some devices deliver WEB_SEARCH twice for a single physical press.
+        if(sheet.isShown()||profilesOpen||enteringKey||asking)return;
         if(fromRemote){
-            long now=SystemClock.elapsedRealtime();
-            if(now-lastAssist<750 || talking || asking)return;
-            lastAssist=now;
+            boolean system=!i.getBooleanExtra("lumaShortcut",false);
+            Shortcut.Activation action=assistantButton.press(SystemClock.elapsedRealtime(),system,
+                talking||startWhenVisible||Handset.running());
+            if(action==Shortcut.Activation.DUPLICATE){
+                if(!talking&&!startWhenVisible)finish();
+                return;
+            }
+            if(action==Shortcut.Activation.STOP){
+                startWhenVisible=false;
+                if(Handset.running())Handset.cancel();
+                else if(startingOverlay)stopService(new Intent(this,Handset.class));
+                stop();
+                finish();
+                return;
+            }
         }
-        if(sheet.isShown()||profilesOpen||enteringKey)return;
         stop();
         startWhenVisible=false;
         if(!fromRemote && i.getBooleanExtra("preview",false)){
@@ -339,16 +351,18 @@ public final class Panel extends Activity {
         talking=true;
         int id=generation;
         if(Remote.active!=null&&Settings.canDrawOverlays(this)){
-            if(Handset.running()){finish();return;}
+            if(Handset.running()){Handset.cancel();finish();return;}
             bubble.say(tr(R.string.listening));
             ResultReceiver ready=new ResultReceiver(ui){
                 @Override protected void onReceiveResult(int result,Bundle extras){
                     if(generation!=id||isFinishing())return;
+                    startingOverlay=false;
                     if(result==1)finish();else fail(tr(R.string.panel_failed));
                 }
             };
             try{
                 startForegroundService(new Intent(this,Handset.class).putExtra("started",ready));
+                startingOverlay=true;
                 ui.postDelayed(close,4500);
                 return;
             }catch(RuntimeException ignored){}
@@ -384,7 +398,7 @@ public final class Panel extends Activity {
         stop();sheet.hide();bubble.setVisibility(View.VISIBLE);bubble.say(reason);ui.postDelayed(close,4800);
     }
     private void stop(){
-        stopPicking();generation++;talking=false;ui.removeCallbacks(close);ui.removeCallbacks(liveTimeout);
+        stopPicking();generation++;talking=startingOverlay=false;ui.removeCallbacks(close);ui.removeCallbacks(liveTimeout);
         if(speech!=null){speech.cancel();speech=null;}
         if(live!=null){live.stop();live=null;}
         if(focus!=null){getSystemService(AudioManager.class).abandonAudioFocusRequest(focus);focus=null;}

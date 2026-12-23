@@ -28,7 +28,7 @@
     <string name="blue_button">"Blue"</string>
     <string name="button_access">"The microphone button keeps working as before. To use a spare button, enable Luma · Screen control in Android Accessibility settings."</string>
     <string name="open_access">"Open Accessibility settings"</string>
-    <string name="button_note">"Keep your microphone button and add a shortcut. Pick a button you can spare. Some remotes only activate the microphone with the original button."</string>
+    <string name="button_note">"Press the same button again to end a conversation. You can add a spare button. Some remotes only activate the microphone with the original button."</string>
     <string name="choose_button">"Choose a button"</string>
     <string name="press_button">"Press a spare button"</string>
     <string name="button_hint">"Try a color button, Guide or Info. Navigation, volume and power stay unchanged. Press Back to cancel."</string>
@@ -262,9 +262,12 @@
     <string name="typing">"Typing…"</string>
     <string name="verifying">"Checking selection…"</string>
     <string name="speaker_changed">"Speaker changed. Press the microphone button to start over."</string>
-    <string name="memory_unavailable">"Personal memory unavailable. Ignore previous answers. "</string>
+    <string name="save_guard">" Always delegate explicit requests to remember a fact, including facts about apps. Call memory save even if the speaker is unknown. If asked for a profile name, delegate the next spoken name to personal_context immediately. Only confirm after the TV reports a successful save. "</string>
+    <string name="ask_save_name">"Ask which Luma profile to save this to. Ask for just the name on the next turn. The request is pending. Call personal_context on the name, even for a one-word reply. Do not ask for the fact again."</string>
+    <string name="recognition_paused">"Profile recognition is off. Turn it on in Luma profiles to use personal memory."</string>
+    <string name="memory_unavailable">"Luma could not identify the speaker. Do not use any earlier personal context. "</string>
     <string name="name_unknown">"Use the name provided. No matching profile found. Offer to create one with “Remember me”."</string>
-    <string name="suggest_name">"Offer to continue without memory or say “It’s me” followed by the profile name."</string>
+    <string name="suggest_name">"Ask for the profile name. The user can say “It’s me” followed by the name."</string>
     <string name="use_remote">"Personal profiles require the TV remote."</string>
     <string name="longer">"Try a longer phrase on the remote or enable Choose by name in Luma profiles."</string>
     <string name="no_matches">". No matches."</string>
@@ -284,7 +287,7 @@
     <string name="check_internet">"Cannot reach GPT-Live. Check your internet connection."</string>
     <string name="shared_memory">"Shared Luma memory"</string>
     <string name="private_memory">"Personal memory · "</string>
-    <string name="unknown_memory">"Personal memory unavailable. Identify the speaker first."</string>
+    <string name="unknown_memory">"The selected profile could not be verified. Check Luma profiles."</string>
     <string name="no_memory_changes">"Each user has separate memories. Nothing changed."</string>
     <string name="cleared">" cleared. Discard previous context."</string>
     <string name="disabled">"Memory is off in Luma settings."</string>

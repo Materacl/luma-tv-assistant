@@ -39,6 +39,7 @@ final class Memory {
     private static final AtomicLong revision=new AtomicLong();
     private static final ThreadPoolExecutor verification=new ThreadPoolExecutor(0,1,15,TimeUnit.SECONDS,
         new ArrayBlockingQueue<>(2),r->new Thread(r,"luma-preferences"));
+    static long revision(){return revision.get();}
     static void invalidatePending(){revision.incrementAndGet();VectorIndex.invalidate();}
     private static boolean purge(Context app,LocalVault vault){
         invalidatePending();
@@ -152,6 +153,10 @@ final class Memory {
                 if("read".equals(op)){
                     int offset=value.matches("[0-9]{1,9}")?Integer.parseInt(value):0;
                     return scope()+tr(R.string.memory_data)+selection(r,spoken,offset);
+                }
+                if("save".equals(op)){
+                    String direct=Recall.directFact(spoken);
+                    if(!direct.isEmpty())value=direct;
                 }
                 boolean ok="save".equals(op)?r.save(spoken,value):"remove".equals(op)&&r.remove(spoken,value);
                 if(!ok)return tr(R.string.memory_format);

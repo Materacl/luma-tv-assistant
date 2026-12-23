@@ -57,6 +57,7 @@ public final class Remote extends AccessibilityService {
                 if(Handset.running()){Handset.cancel();return true;}
                 try{
                     startActivity(new Intent(this,Panel.class).setAction(Intent.ACTION_ASSIST)
+                        .putExtra("lumaShortcut",true)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 }catch(RuntimeException denied){return false;}
                 return true;

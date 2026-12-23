@@ -15,13 +15,31 @@ final class People {
         "я (?:же )?(?:уже )?(?:говорил[а]?|сказал[а]?)(?: тебе)?(?: что)?) )*"+
         "(меня зовут|мое имя|это я|я это|с тобой говорит|сейчас говорит|говорит|я|это|my name is|this is|it s me|it is me|i am|i m) (.+)$");
     private static final Pattern NEXT=Pattern.compile(
-        " (?:и |а |теперь |and |now )?(?:please|play|pause|open|switch|what do|what is|what s|who am|can you|show|find|tell|recommend|turn|включи|поставь|покажи|найди|открой|запусти|переключи|подбери|посоветуй|"+
+        " (?:и |а |теперь |and |now )?(?:please|play|pause|open|switch|what do|what is|what s|remember|memorize|who am|can you|show|find|tell|recommend|turn|включи|поставь|покажи|найди|открой|запусти|переключи|подбери|посоветуй|"+
         "расскажи|скажи|запомни|мне|я хочу|я люблю|что ты|кто я|как меня|ты меня|давай|можешь|пожалуйста)(?: |$)");
     static boolean mightIntroduce(String text){return INTRO.matcher(Recall.norm(text)).matches();}
+    static boolean nameReply(String text,String profile){
+        if(profile==null||profile.isEmpty()||text==null||text.contains("?"))return false;
+        String words=Recall.norm(text),name=Recall.norm(profile);
+        Matcher intro=INTRO.matcher(words);
+        return words.equals(name)||intro.matches()&&intro.group(2).equals(name);
+    }
     static final class NamedSession {
         private String selected;
         String selected(){return selected;}
         void clear(){selected=null;}
+        boolean answerName(String text,java.util.List<String> profiles){
+            if(text==null||!nameAllowed(Recall.norm(text))||Navigation.cancel(text)||Preferences.privateTurn(text))return false;
+            String match=null;
+            for(String profile:profiles){
+                if(!nameReply(text,profile))continue;
+                if(match!=null){selected="";return true;}
+                match=profile;
+            }
+            if(match==null)return false;
+            selected=match;
+            return true;
+        }
         // null means no introduction. Empty means an explicit but unknown or ambiguous name.
         boolean introduce(String text,java.util.List<String> profiles){
             if(text==null||text.length()>512||text.contains("?")&&!text.matches("(?s).*[,.!].*"))return false;
