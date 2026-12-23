@@ -15,7 +15,7 @@ final class Recall {
     private static final Pattern DIRECT_SAVE=Pattern.compile(
         "(?iu)^(?:(?:лума|люма|луна|эй|пожалуйста|luma|hey|please)[, !.]+)*"+
         "(?:запомни(?:те)?|запиши в память|сохрани в памяти|remember|memorize)[, :—–-]+(?:(?:что|that)[, :—–-]+)?(.+)$");
-    private static final Pattern REMOVE=Pattern.compile("(?iu)(?:^|\\s)(?:забудь|забудьте|удали из памяти|очисти память|сотри память|forget|clear (?:your )?memory)(?:\\s|$)");
+    private static final Pattern REMOVE=Pattern.compile("(?iu)(?:^|\\s)(?:забудь|забудьте|удали из памяти|удали из общей памяти|очисти память|сотри память|forget|clear (?:your )?memory)(?:\\s|$)");
     private static final Pattern CLEAR=Pattern.compile("(?iu)(?:^|\\s)(?:забудь(?:те)? (?:вообще )?все|удали (?:всю память|все из памяти)|очисти память|сотри память|forget (?:everything|all)|clear (?:your )?memory)(?:\\s|$)");
     static String norm(String text){
         return text.toLowerCase(Locale.ROOT).replace('ё','е').replaceAll("[^\\p{L}\\p{N}]+"," ").trim();
@@ -53,7 +53,7 @@ final class Recall {
         if(!safe(spoken)||spoken.contains("?")||People.setupName(spoken)!=null)return "";
         java.util.regex.Matcher m=DIRECT_SAVE.matcher(spoken.trim());
         if(!m.matches())return "";
-        String fact=m.group(1).replaceFirst("[.!…]+$","").trim();
+        String fact=MemoryScope.strip(m.group(1).replaceFirst("[.!…]+$","").trim());
         if(norm(fact).matches("что|это|вот это|меня|that|this|it|me"))return "";
         return validSave(spoken,fact)?fact:"";
     }
@@ -62,14 +62,17 @@ final class Recall {
     }
     /** A single unanswered save belongs only to this conversation and its very next reply. */
     static final class PendingSave {
-        private String request="";
+        private String request="",lastWords="";
         private int replyTurn;
         private long expires,revision;
-        void clear(){request="";}
+        void clear(){request=lastWords="";}
         boolean offer(String spoken,int turn,long now,long stamp){
+            return offer(spoken,spoken,turn,now,stamp);
+        }
+        boolean offer(String spoken,String reply,int turn,long now,long stamp){
             clear();
             if(directFact(spoken).isEmpty()||People.sharedRequest(spoken))return false;
-            request=spoken;replyTurn=turn+1;expires=now+30000;revision=stamp;
+            request=spoken;lastWords=reply;replyTurn=turn+1;expires=now+30000;revision=stamp;
             return true;
         }
         boolean expects(int turn,long now,long stamp){
@@ -77,7 +80,7 @@ final class Recall {
             return !request.isEmpty()&&turn==replyTurn;
         }
         void finishTurn(int nextTurn,String finalWords,boolean interrupted){
-            if(interrupted||nextTurn!=replyTurn||!norm(finalWords).equals(norm(request)))clear();
+            if(interrupted||nextTurn!=replyTurn||!norm(finalWords).equals(norm(lastWords)))clear();
         }
         String take(int turn,long now,long stamp,String reply,String profile){
             if(!expects(turn,now,stamp))return "";
@@ -116,6 +119,21 @@ final class Recall {
         boolean changed=false;
         for(String fact:found)changed|=put(fact);
         return changed;
+    }
+    // Match the displayed entry again so a stale editor cannot change a different row.
+    boolean replace(String original,String replacement){
+        int index=facts.indexOf(original);
+        if(index<0)return false;
+        if(replacement!=null){
+            if(!safe(replacement)||memoryTalk(replacement))return false;
+            for(int i=0;i<facts.size();i++)
+                if(i!=index&&Preferences.key(facts.get(i)).equals(Preferences.key(replacement)))return false;
+            facts.set(index,replacement.trim());
+        }else facts.remove(index);
+        String old=norm(original);
+        if(norm(topic).contains(old))topic="";
+        if(norm(search).contains(old))search="";
+        return true;
     }
     boolean remove(String spoken,String part){
         String q=norm(spoken),f=norm(part);

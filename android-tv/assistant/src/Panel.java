@@ -16,8 +16,8 @@ public final class Panel extends Activity {
     private final Handler ui=new Handler(Looper.getMainLooper());
     private Bubble bubble;
     private LumaSheet sheet;
-    private boolean profilesOpen;
-    private static final int BUTTON=1, FRAMES=3, AUDIO=4, PROFILES=5, MEMORY=6, LANGUAGE=7, THEME=8, FORGET=9;
+    private boolean profilesOpen,memoryOpen,updatesOpen;
+    private static final int BUTTON=1, FRAMES=3, AUDIO=4, PROFILES=5, MEMORY=6, LANGUAGE=7, THEME=8, UPDATES=9, FORGET=10;
     private static java.lang.ref.WeakReference<Panel> current=new java.lang.ref.WeakReference<>(null);
     static boolean settingsOpen(){
         Panel p=current.get();
@@ -95,6 +95,7 @@ public final class Panel extends Activity {
         }
         stop();
         startWhenVisible=false;
+        if(!fromRemote&&!i.getBooleanExtra("preview",false))Updates.checkWhenDue(this);
         if(!fromRemote && i.getBooleanExtra("preview",false)){
             int id=generation;
             bubble.listen(true);
@@ -125,7 +126,7 @@ public final class Panel extends Activity {
         if(!ready()){connection(true);return;}
         welcome=false;
         sheet.hide();bubble.setVisibility(View.VISIBLE);
-        bubble.say(label+tr(R.string.idle));
+        bubble.say(label+tr(R.string.idle)+Updates.notice(this));
         ui.removeCallbacks(close);ui.postDelayed(close,15000);
     }
     @Override public boolean onKeyDown(int code,KeyEvent e){
@@ -158,6 +159,11 @@ public final class Panel extends Activity {
         sheet.divider();
         sheet.link("language",tr(R.string.language),Luma.language(),this::languageOptions);
         sheet.link("theme",tr(R.string.theme),tr(Luma.palette().light?R.string.light:R.string.dark),this::themeOptions);
+        sheet.link("update",tr(R.string.updates),Updates.label(this),()->{
+            updatesOpen=true;
+            startActivity(new Intent(this,Updates.class));
+        });
+        Updates.checkWhenDue(this);
         sheet.danger(tr(R.string.forget),this::forget);
     }
     private void accessibility(){
@@ -319,6 +325,20 @@ public final class Panel extends Activity {
         Runnable back=()->options(MEMORY);
         sheet.page(tr(R.string.settings),tr(R.string.memory),
             tr(R.string.memory_note),back);
+        sheet.link("memory",tr(R.string.shared_entries),"",()->{
+            memoryOpen=true;startActivity(new Intent(this,MemoryEditor.class));
+        });
+        if(prefs.contains("recall")&&!VoiceProfiles.personal(this))
+            sheet.link("memory",tr(R.string.old_entries),"",()->{
+                memoryOpen=true;startActivity(new Intent(this,MemoryEditor.class).putExtra("legacy",true));
+            });
+        sheet.link("user",tr(R.string.personal_entries),"",()->{
+            memoryOpen=true;startActivity(new Intent(this,SpeakerSetup.class));
+        });
+        boolean automatic=prefs.getBoolean("sharedAuto",true);
+        sheet.toggle("memory",tr(R.string.auto_shared),automatic,()->{
+            Memory.invalidatePending();prefs.edit().putBoolean("sharedAuto",!automatic).apply();memoryOptions();
+        });
         sheet.action(enabled?tr(R.string.pause_memory):tr(R.string.enable),()->{
             Memory.invalidatePending();prefs.edit().putBoolean("memory",!enabled).apply();back.run();
         });
@@ -409,11 +429,13 @@ public final class Panel extends Activity {
         super.onPause();
         stopPicking();
         if(isFinishing())stop();
-        else if(!asking&&!profilesOpen&&!enteringKey)ui.post(leave);
+        else if(!asking&&!profilesOpen&&!enteringKey&&!memoryOpen&&!updatesOpen)ui.post(leave);
     }
     @Override protected void onResume(){
         super.onResume();ui.removeCallbacks(leave);
         if(profilesOpen){profilesOpen=false;options(PROFILES);}
+        if(memoryOpen){memoryOpen=false;memoryOptions();}
+        if(updatesOpen){updatesOpen=false;options(UPDATES);}
     }
     @Override protected void onDestroy(){
         stopPicking();if(current.get()==this)current.clear();

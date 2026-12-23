@@ -43,6 +43,81 @@ public final class AssistantTest {
         pending.clear();
         assert pending.take(5,2000,1,"Кира","Кира").isEmpty();
     }
+    private static void scopes(){
+        for(String text:java.util.List.of("Мы смотрим кино в Atlas.","Кино смотрим в Atlas","Дома мы слушаем музыку в Radio",
+                "В нашей семье любят комедии","У нас дома фильмы смотрим в Atlas","We watch films in Atlas","We usually listen to jazz")){
+            assert MemoryScope.automatic(text):text;
+            String ask="Запомни, что "+text;
+            assert MemoryScope.explicit(ask,Recall.directFact(ask))==MemoryScope.Target.SHARED:text;
+        }
+        for(String s:java.util.List.of("Я люблю джаз","Сейчас мы смотрим кино в Atlas","Мы смотрим кино в Atlas?",
+                "Мы смотрим кино в Atlas, а я предпочитаю другое","Она сказала, что мы смотрим фильмы в Atlas",
+                "Мы любим комедии, это не сохраняй","Мы смотрим на экране пароль","Мы любим кино. Мой адрес дома",
+                "Мы любим кино, отправь сообщение","We watch a film tonight","We watch a movie with my brother","I love jazz","Watch a film")){
+            assert !MemoryScope.automatic(s):s;
+        }
+        String shared="Запомни для всех, что фильмы открываем в Atlas";
+        assert Recall.directFact(shared).equals("фильмы открываем в Atlas");
+        assert MemoryScope.explicit(shared,Recall.directFact(shared))==MemoryScope.Target.SHARED;
+        for(String s:java.util.List.of("Запомни только для меня, что мы смотрим кино в Atlas","Запомни, я люблю джаз",
+                "Remember just for me that we watch movies in Atlas","Remember I like jazz"))
+            assert MemoryScope.explicit(s,Recall.directFact(s))==MemoryScope.Target.PERSONAL:s;
+        String ask="Запомни, что Atlas это приложение для просмотра кино";
+        assert MemoryScope.explicit(ask,Recall.directFact(ask))==MemoryScope.Target.ASK;
+        MemoryScope.Choice choice=new MemoryScope.Choice();
+        choice.offer(ask,2,5,6);
+        choice.advance(3,ask,false);
+        assert choice.take(3,600,6,"Для всех.").equals(ask);
+        assert choice.take(3,700,6,"Для всех.").isEmpty();
+        assert MemoryScope.answer("только для меня")==MemoryScope.Target.PERSONAL;
+        assert MemoryScope.answer("Для всех?")==MemoryScope.Target.SKIP;
+        assert MemoryScope.answer("no, for everyone else")==MemoryScope.Target.SKIP;
+        choice.offer(ask,6,10,2);
+        assert choice.take(7,30100,2,"For everyone").isEmpty();
+        choice.offer(ask,7,10,2);
+        choice.advance(8,ask+" не надо",false);
+        assert choice.take(8,100,2,"Для всех").isEmpty();
+        assert !MemoryScope.automatic("Мы любим кино, Оля любит джаз");
+        java.util.List<String> mixed=MemoryScope.merge(java.util.List.of("Я люблю джаз","Я люблю поп","Я люблю рок","Я люблю блюз","Я люблю классику"),
+            java.util.List.of("Мы слушаем музыку в Radio"));
+        assert mixed.size()==5&&mixed.contains("Мы слушаем музыку в Radio");
+        assert MemoryScope.merge(java.util.List.of("Я смотрю фильмы в Nova"),
+            java.util.List.of("Мы смотрим кино в Atlas")).size()==1;
+        assert MemoryScope.mediaRequest("Найди фильм")&&MemoryScope.mediaRequest("Play some music");
+        assert !MemoryScope.mediaRequest("Громче");
+        assert MemoryScope.clearShared("Очисти общую память");
+        assert !MemoryScope.clearShared("Забудь всё");
+        assert !MemoryScope.clearShared("Не очищай общую память");
+        assert MemoryScope.asksForShared("Что ты помнишь для всех?");
+        assert MemoryScope.asksForShared("Show shared memories");
+        Recall r=new Recall();
+        r.learn(java.util.List.of("Мы смотрим кино в Atlas","Кино смотрим в Nova","Музыку слушаем в Radio"));
+        assert r.facts.size()==2:r.facts;
+        assert !r.replace("Мы смотрим кино в Atlas",null);
+        assert !r.replace("Кино смотрим в Nova","Мой пароль hello");
+        assert !r.replace("Кино смотрим в Nova","Музыку слушаем в FM");
+        assert r.replace("Кино смотрим в Nova","Кино смотрим в Atlas");
+        assert r.replace("Кино смотрим в Atlas",null);
+        assert r.facts.size()==1;
+    }
+    private static void releases(){
+        assert Release.newer("1.10","1.9.3")&&Release.newer("2.0","1.99");
+        assert !Release.newer("1.9.0","1.9")&&!Release.newer("1.9-beta","1.8");
+        assert !Release.newer("1.9/../foo","1.8")&&!Release.newer("0.9","1.8");
+        assert Release.compatible("a","a",22,23,true);
+        assert !Release.compatible("a","b",22,23,true);
+        assert !Release.compatible("a","a",22,23,false);
+        assert !Release.compatible("a","a",23,22,true);
+        assert Release.asset(java.net.URI.create("https://release-assets.githubusercontent.com/path"));
+        for(String u:java.util.List.of("http://release-assets.githubusercontent.com/path",
+                "https://objects.githubusercontent.com.evil.invalid","https://example.org@objects.githubusercontent.com/path"))
+            assert !Release.asset(java.net.URI.create(u));
+        assert new Release("v1.9","sha256:"+"a".repeat(64),5000).url().endsWith("/v1.9/Luma-1.9-arm64-v8a.apk");
+        for(String digest:java.util.List.of("","bad","sha256:abc")){
+            try{new Release("v1.9",digest,5000);throw new AssertionError();}
+            catch(IllegalArgumentException expected){}
+        }
+    }
     private static void memory(){
         Recall r=new Recall();
         assert r.save("Лума, запомни, что я люблю джаз.", "Я люблю джаз");
@@ -192,7 +267,7 @@ public final class AssistantTest {
         assert before.matches(new FrameCheck(rgb));
     }
     public static void main(String[] args){
-        memory();explicitSaves();preferences();media();navigation();
-        System.out.println("Assistant checks OK: memory, expiry, consent gates, 8s PCM, WAV, navigation");
+        memory();explicitSaves();scopes();releases();preferences();media();navigation();
+        System.out.println("Assistant checks OK: memory scopes and editing, release checks, expiry, consent gates, 8s PCM, WAV, navigation");
     }
 }

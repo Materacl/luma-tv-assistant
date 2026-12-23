@@ -130,7 +130,7 @@ def build(tmp, tests_only=False):
         HERE / 'src/FrameCheck.java', HERE / 'src/ScreenPolicy.java', HERE / 'tests/ScreenPolicyTest.java',
         HERE / 'src/Navigation.java', HERE / 'src/PlayerAudio.java', HERE / 'src/Recall.java', HERE / 'src/Preferences.java',
         HERE / 'src/YouTubeProfiles.java', HERE / 'src/VoiceMatch.java', HERE / 'src/People.java',
-        HERE / 'src/WordPiece.java', HERE / 'src/RecallSearch.java', HERE / 'tests/RecallSearchTest.java',
+        HERE / 'src/Release.java', HERE / 'src/MemoryScope.java', HERE / 'src/WordPiece.java', HERE / 'src/RecallSearch.java', HERE / 'tests/RecallSearchTest.java',
         HERE / 'tests/AssistantTest.java', HERE / 'tests/ProfilesTest.java')
     run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.OrbMotionTest')
     run(java, '-ea', '-cp', tmp, 'io.github.materacl.luma.ShortcutTest')

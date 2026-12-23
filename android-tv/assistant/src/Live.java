@@ -64,6 +64,8 @@ final class Live extends WebSocketListener {
     private final ExecutorService uiTasks=Executors.newSingleThreadExecutor();
     private final Navigation steps=new Navigation();
     private Memory memory;
+    private final Memory shared;
+    private final MemoryScope.Choice choice=new MemoryScope.Choice();
     private final boolean personalMode,youtubeTask,allowNames;
     private VoiceProfiles.Person speaker;
     private String sessionOwner="";
@@ -97,6 +99,7 @@ final class Live extends WebSocketListener {
         personalMode=VoiceProfiles.personal(app);
         youtubeTask=!pc&&VoiceProfiles.hasYouTube(app);
         memory=personalMode?null:new Memory(app);
+        shared=Memory.shared(app);
         voice=!pc&&VoiceProfiles.enabled(app)?new VoiceMatch.Audio():null;
         allowNames=voice!=null&&personalMode&&VoiceProfiles.trustNames(app);
     }
@@ -133,7 +136,7 @@ final class Live extends WebSocketListener {
                 agent.put("instructions",agent.getString("instructions")+rule);
                 session.put("instructions",session.getString("instructions")+tr(R.string.yt_delegate));
             }
-            String guard=tr(R.string.context_guard)+tr(R.string.save_guard);
+            String guard=tr(R.string.context_guard)+tr(R.string.save_guard)+tr(R.string.household_guard);
             if(allowNames)guard+=tr(R.string.accept_name)+
                 tr(R.string.name_priority)+
                 tr(R.string.name_guard);
@@ -259,7 +262,8 @@ final class Live extends WebSocketListener {
         applyIntroduction(phrase);
         if(!introduced&&!truncated&&!memoryAction&&!cancelled&&(!profileTask||!lastQuery.isEmpty())&&answered
                 &&!phrase.isEmpty()&&!YouTubeProfiles.mentions(phrase)){
-            if(memory!=null)memory.recent(phrase,lastQuery,suggestion);
+            if(MemoryScope.automatic(phrase))shared.learnShared(phrase,speaker);
+            else if(memory!=null&&memory.personal())memory.recent(phrase,lastQuery,suggestion);
             else if(personalMode&&voice!=null&&!checkedVoice&&!Preferences.extract(phrase).isEmpty())
                 Memory.verifyLater(app,phrase,voice.utterance(),sessionOwner);
         }
@@ -273,6 +277,7 @@ final class Live extends WebSocketListener {
                 (profileTask||YouTubeProfiles.request(spoken.toString())&&YouTubeProfiles.safeRequest(spoken.toString(),false));
             turn++;steps.newTurn();previous="";
             pendingSave.finishTurn(turn,spoken.toString(),abort||truncated||cancelled);
+            choice.advance(turn,spoken.toString(),abort||truncated||cancelled);
             if(abort){audio.clear();flush=true;}
             if(waiting!=null)complete(waiting,tr(R.string.interrupted));
             if(abort)cancelled=true;
@@ -329,9 +334,9 @@ final class Live extends WebSocketListener {
         if(saving&&truncated){
             complete(call,tr(R.string.memory_format));return;
         }
-        if((saving||contextTool||recall&&"read".equals(args.optString("operation")))
-                &&!app.getSharedPreferences("voice",0).getBoolean("memory",true)){
-            pendingSave.clear();
+        boolean useMemory=app.getSharedPreferences("voice",0).getBoolean("memory",true);
+        if((saving||contextTool||recall&&"read".equals(args.optString("operation")))&&!useMemory){
+            pendingSave.clear();choice.clear();
             complete(call,tr(R.string.memory_paused));return;
         }
         if(contextTool){
@@ -346,8 +351,10 @@ final class Live extends WebSocketListener {
         }
         boolean profile="youtube_profile".equals(fn);
         boolean youtubeAction=profile||"search_youtube".equals(fn);
-        if(personalMode&&voice!=null&&!checkedVoice&&!contextTool&&!recall&&!profileTask&&!RecallSearch.skip(request)
-                &&("search_youtube".equals(fn)||"watch_video".equals(fn))){
+        boolean needApp=MemoryScope.mediaRequest(request)&&("search_youtube".equals(fn)||
+            control&&Actions.APPS.containsKey(name));
+        if(useMemory&&!contextTool&&!recall&&!profileTask&&!contextSent&&!RecallSearch.skip(request)&&
+                (needApp||personalMode&&voice!=null&&!checkedVoice&&("search_youtube".equals(fn)||"watch_video".equals(fn)))){
             complete(call,tr(R.string.get_context));
             return;
         }
@@ -369,7 +376,7 @@ final class Live extends WebSocketListener {
         boolean forYoutube=auto||youtubeTask&&YouTubeProfiles.playback(request,true);
         if(identify){identifying=true;actionDeadline+=18000;}
         if(!TvScreen.TOOLS.contains(fn)&&!recall&&!control&&!contextTool){complete(call,tr(R.string.unknown_command));return;}
-        if(recall)memoryAction=true;
+        if(recall&&!contextTool)memoryAction=true;
         Log.i("Luma","UI tool="+fn);
         if(!control)listener.progress(identify&&speaker==null?tr(R.string.identifying):contextTool||recall?tr(R.string.checking_memory):
             profile?tr(R.string.yt_profiles):fn.equals("watch_video")?tr(R.string.analyzing):
@@ -427,51 +434,84 @@ final class Live extends WebSocketListener {
     }
     private Object memoryReply(Memory bank,VoiceProfiles.Person who,JSONObject args,String request,
                                boolean contextTool,boolean saving,java.util.function.BooleanSupplier valid)throws Exception{
-        String resume="";
+        String op=args.optString("operation");
+        String original=request;
+        Memory target=bank;
+        boolean commit=false;
         synchronized(this){
             if(!valid.getAsBoolean())return tr(R.string.interrupted);
             boolean canName=allowNames&&VoiceProfiles.trustNames(app)&&VoiceProfiles.enabled(app);
             String latest=spoken.toString().trim();
             boolean unchanged=!truncated&&(request.equals(latest)||!latest.contains("?")&&
                 Recall.safe(latest)&&Recall.norm(request).equals(Recall.norm(latest)));
-            boolean direct=unchanged&&(saving||contextTool)&&!Recall.directFact(request).isEmpty();
-            if(bank==null){
-                if(desktop)return tr(R.string.use_remote);
-                if(!VoiceProfiles.enabled(app))return tr(R.string.recognition_paused);
-                if(canName&&direct&&pendingSave.offer(request,turn,now(),Memory.revision())){
-                    memoryAction=true;
-                    return tr(R.string.ask_save_name);
+            boolean resolving=saving||contextTool||"read".equals(op);
+            if(!unchanged&&(saving||!resolving))return tr(R.string.memory_format);
+            MemoryScope.Target scope=null;
+            if(unchanged&&resolving){
+                String previous=choice.take(turn,now(),Memory.revision(),request);
+                if(!previous.isEmpty()){
+                    original=previous;
+                    scope=MemoryScope.answer(request);
+                }else if(canName&&introduced&&who!=null&&who.personal()){
+                    previous=pendingSave.take(turn,now(),Memory.revision(),request,who.name);
+                    if(!previous.isEmpty()){original=previous;scope=MemoryScope.Target.PERSONAL;}
                 }
-                if(canName&&named.selected()!=null)return tr(R.string.name_unknown);
+                if(scope==null){
+                    String fact=Recall.directFact(request);
+                    if(!fact.isEmpty()&&(saving||contextTool))scope=MemoryScope.explicit(request,fact);
+                }
+            }
+            if(scope!=null){
+                memoryAction=true;
+                if(scope==MemoryScope.Target.SKIP)return tr(R.string.memory_format);
+                if(scope==MemoryScope.Target.ASK){
+                    choice.offer(request,turn,now(),Memory.revision());
+                    return tr(R.string.ask_scope);
+                }
+                commit=true;
+                target=scope==MemoryScope.Target.SHARED?shared:bank;
+            }else if(!saving&&MemoryScope.asksForShared(request)){
+                if("clear".equals(op)&&!MemoryScope.clearShared(request))return tr(R.string.no_memory_changes);
+                target=shared;
+            }
+            if((commit||saving)&&target!=shared&&(target==null||!target.personal())){
+                if(desktop)return tr(R.string.use_remote);
+                if(!personalMode)return tr(R.string.create_for_memory);
+                if(!VoiceProfiles.enabled(app))return tr(R.string.recognition_paused);
+                if(canName&&commit&&pendingSave.offer(original,request,turn,now(),Memory.revision()))
+                    return tr(R.string.ask_save_name);
                 return tr(R.string.memory_unavailable)+(canName?tr(R.string.suggest_name):tr(R.string.longer));
             }
-            // A profile name must come from the next microphone turn. A tool
-            // argument or a voice match alone cannot move a fact into a profile.
-            if(canName&&introduced&&who!=null&&who.personal()&&unchanged&&
-                    (saving||contextTool||"read".equals(args.optString("operation"))))
-                resume=pendingSave.take(turn,now(),Memory.revision(),request,who.name);
-            if(direct&&contextTool)resume=request;
-            if(!resume.isEmpty())memoryAction=true;
-            if((saving||!resume.isEmpty())&&!unchanged)return tr(R.string.memory_format);
         }
         if(!valid.getAsBoolean())return tr(R.string.interrupted);
-        if(!resume.isEmpty()){
-            JSONObject save=new JSONObject().put("operation","save").put("value",Recall.directFact(resume));
-            return bank.tool(save,resume);
+        if(commit){
+            JSONObject save=new JSONObject().put("operation","save").put("value",Recall.directFact(original));
+            return target.tool(save,original);
         }
-        if(!contextTool)return bank.tool(args,request);
-        String question;
-        synchronized(this){question=spoken.toString().trim();}
-        String selected=bank.context(question);
-        String owner=who!=null&&who.personal()?"Luma · "+JSONObject.quote(who.name):"Android TV";
-        return selected.isEmpty()?owner+tr(R.string.no_matches):owner+" "+selected;
+        if(!contextTool&&target!=null)return target.tool(args,request);
+        if(contextTool){
+            if(target==shared){
+                String result=shared.context(request);
+                return result.isEmpty()?tr(R.string.no_matches):tr(R.string.shared_memory)+tr(R.string.memory_data)+result;
+            }
+            String selected=Memory.combined(app,bank,request);
+            if(!selected.isEmpty()||bank!=null){
+                String owner=who!=null&&who.personal()?"Luma · "+JSONObject.quote(who.name):"Android TV";
+                return selected.isEmpty()?owner+tr(R.string.no_matches):owner+" "+selected;
+            }
+            if(!People.memoryQuestion(request)&&!People.mightIntroduce(request))return tr(R.string.no_matches);
+        }
+        if(desktop)return tr(R.string.use_remote);
+        if(!VoiceProfiles.enabled(app))return tr(R.string.recognition_paused);
+        if(allowNames&&named.selected()!=null)return tr(R.string.name_unknown);
+        return tr(R.string.memory_unavailable)+(allowNames?tr(R.string.suggest_name):tr(R.string.longer));
     }
     private void fail(String msg){
         if(!closed){stop();listener.failed(msg);}
     }
     synchronized void stop(){
         if(closed)return;
-        closed=true;pendingSave.clear();ui.removeCallbacks(beginSetup);
+        closed=true;pendingSave.clear();choice.clear();ui.removeCallbacks(beginSetup);
         rememberTurn();
         if(voice!=null){voice.close();for(Frame f:pending)f.wipe();}
         pending.clear();audio.clear();

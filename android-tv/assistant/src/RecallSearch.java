@@ -20,6 +20,7 @@ final class RecallSearch {
     static boolean browse(String phrase){
         String q=Recall.norm(phrase);
         return !Preferences.privateTurn(phrase)&&(People.memoryQuestion(phrase)||
+            MemoryScope.asksForShared(phrase)&&q.matches(".*(?:что|список|покажи|прочитай|перечисли|what|show|read|list).*")||
             q.matches(".*(?:помнишь|вспомни|мои вкусы|что я люблю|что ты запомнила|список предпочтений|в памяти|мою память|что мы искали|мы обсуждали|what do i like|what do you know about me|remember about me|my preferences|what did we search for|what did we discuss|list my memories).*"));
     }
     static byte[] compress(float[] v){
@@ -72,6 +73,7 @@ final class RecallSearch {
             if(!same&&matches==0&&similarity<.66&&!(broad&&kind!=0)&&!style)continue;
             if(style&&!same&&matches==0&&!broad&&topics==0&&similarity<.66)continue;
             double score=(same?3:0)+Math.min(3,matches)*2+Math.max(0,similarity-.42)*6;
+            if(same&&MemoryScope.appTopic(fact)!=0)score+=5;
             if(style&&matches==0&&!same)score=.1;
             hits.add(new Hit(fact,score,v));
         }

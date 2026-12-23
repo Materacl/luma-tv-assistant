@@ -59,6 +59,15 @@ final class VoiceProfiles {
         }catch(Exception ignored){}
         return false;
     }
+    static synchronized Person byId(Context app,String id)throws Exception{
+        if(!People.validId(id))return null;
+        JSONObject db=vault.read(prefs(app));
+        for(Iterator<String> it=db.keys();it.hasNext();){
+            Person p=person(db,it.next());
+            if(id.equals(p.id))return p;
+        }
+        return null;
+    }
     static synchronized Person find(Context app,String name)throws Exception{
         JSONObject db=vault.read(prefs(app));
         return db.has(name)?person(db,name):null;

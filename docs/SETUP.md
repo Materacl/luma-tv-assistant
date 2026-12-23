@@ -9,7 +9,7 @@
 Download the ARM64 APK and `SHA256SUMS.txt` from the [latest release](https://github.com/Materacl/luma-tv-assistant/releases/latest). Compare the APK’s SHA-256 digest with the entry for that file. For example, on Windows use PowerShell.
 
 ~~~powershell
-Get-FileHash .\Luma-1.8.2-arm64-v8a.apk -Algorithm SHA256
+Get-FileHash .\Luma-1.9-arm64-v8a.apk -Algorithm SHA256
 ~~~
 
 Open the APK in a file manager on the TV. To install from a trusted computer instead, use [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools). Connect your TV and approve debugging on the device. Replace `SERIAL` below with the identifier in the first column of `adb devices`.
@@ -18,10 +18,18 @@ Open the APK in a file manager on the TV. To install from a trusted computer ins
 adb devices
 adb -s SERIAL shell getprop ro.build.version.sdk
 adb -s SERIAL shell getprop ro.product.cpu.abilist
-adb -s SERIAL install -r Luma-1.8.2-arm64-v8a.apk
+adb -s SERIAL install -r Luma-1.9-arm64-v8a.apk
 ~~~
 
 Check for SDK 33 or higher and `arm64-v8a` in the ABI list. Updates require the same signing certificate. If Android reports a signature mismatch, check the origin of both builds. Uninstalling erases local data, including enrolled profiles.
+
+## Updates
+
+Open **Right → Updates → Check now** to compare your version with the latest stable GitHub release. Automatic checks are on by default. Opening Luma or its settings can check once per day. A failed check can be retried after an hour. **Check automatically** turns these checks on or off. Voice activation alone does not start a check.
+
+Select **Download** to fetch the public APK. Luma checks the file against the SHA-256 digest on GitHub. You can also select **Choose APK from file** for a local update from a trusted source. Local files must have the same package name and signing certificate and a newer version and version code. Builds with a different application ID use the local option. Some TVs lack an APK picker. In that case, follow the computer installation steps above.
+
+Android may ask you to allow Luma to request app installations. Return to Luma after granting access and confirm the update in the Android installer. You can revoke this permission afterward. Keep your existing installation to preserve your profiles and settings.
 
 ## GPT-Live
 
@@ -91,6 +99,9 @@ The shortcut replaces the selected button’s usual action while screen control 
 | Screenshots | Individual images when enabled and requested by a tool. One task may require several images. |
 | Video audio | A short player clip when you ask for audio analysis and grant temporary Android access |
 | Personal memory | Your name, selected preferences and a short recent topic when relevant |
+| Shared memory | Relevant household facts, including in conversations with guests and the computer client |
+
+Update checks contact GitHub for public release metadata. Downloads also contact GitHub’s asset service. These requests do not include your OpenAI key, profile, conversation or memory contents.
 
 Avoid using the assistant on screens with passwords, payment details or private information. Filters can miss sensitive content. Consider who else is in the room before sharing sound or images.
 
@@ -115,7 +126,20 @@ Voice comparison happens on the TV. It can make mistakes. Do not rely on it to a
 
 **Choose by name** is optional and off by default. With voice recognition enabled, select **Luma profiles → Choose by name → Allow selection by name**. Say “It’s me, Alex” or “My name is Alex” using an existing Luma profile name. The name takes priority over voice matching until you introduce yourself again or end the session. A request to switch YouTube profiles alone does not change the Luma user.
 
-**Anyone with the remote who knows a profile name can access its memory and YouTube link when this option is enabled.** End the conversation before handing over the remote.
+**Anyone with the remote can view and edit personal entries when this option and voice recognition are on.** They can also access a profile’s memory and YouTube link by saying the name. End the conversation before handing over the remote.
+
+### Shared and personal memories
+
+Luma uses local English and Russian language rules to recognize household habits and personal preferences. A statement like “We watch movies in Atlas” can be learned for everyone. “I love documentaries” belongs to the identified speaker. A one-time request like “Play a documentary tonight” is not a lasting preference. In a recommendation, the current request takes priority, followed by the personal profile and then the household. An app preference is a hint for supported apps and does not add support for new apps.
+
+Use “Remember for everyone that…” or “Remember just for me that…” to choose the destination. For a neutral request such as “Remember that Atlas is a movie app,” Luma asks who should use the fact. Reply “Everyone” or “Just for me.” If necessary Luma then asks for your profile name. Say “Don’t remember this” in the same turn to skip automatic learning.
+
+**Shared facts are available to everyone on this TV, including guests and the computer client.** They can add, read and forget shared facts. Automatic household learning is on by default. Turn it off under **Right → Memory → Learn household habits**. Pausing Memory stops conversational reads and writes. Existing personal facts, earlier searches and conversation history are never copied into shared facts.
+
+- **Right → Memory → Shared memories** lists the newest shared facts first. Select an entry to edit it or confirm deletion. You can also ask “What do you remember for everyone?”
+- **Right → Luma profiles → Profile name → Memory → Manage entries** opens that person’s list when voice recognition and **Choose by name** are both enabled. Edits stay in the same list.
+- “Forget everything” in a personal profile clears that profile’s memory. To clear the shared list by voice, explicitly say “Clear shared memory.” The settings option to clear shared memory also removes older pre-profile history.
+
 
 To save a fact, say “Remember that I use Atlas for movies.” If Luma cannot identify you and **Choose by name** is enabled, it can ask which profile to use. Reply with the profile name, such as “Alex.” The request stays in memory on the TV for the next reply only, for up to 30 seconds within the same conversation. Cancel, change the subject or end the conversation to discard the pending request. Wait for confirmation before assuming it was saved.
 
@@ -132,6 +156,6 @@ Automatic memory can learn a lasting preference such as “I love jazz without v
 | Pause memory and keep stored facts | **Right → Memory → Pause** |
 | Remove all local credentials, profiles and memories | **Right → Forget connection**. Revoke the API key separately with the provider. |
 
-Shared memory is available before anyone creates a personal profile. Once personal profiles exist, shared entries are no longer used. A computer microphone cannot access personal memory. Short replies can keep an already recognized profile active.
+A computer microphone cannot access personal memory. Short replies can keep an already recognized profile active. Earlier pre-profile history remains separate and is only accessible while there are no personal profiles.
 
 Luma encrypts profile data and voice features using Android Keystore. It can rebuild the encrypted SQLite search index from stored entries. Search combines words, topics and local RuBERT-tiny2 embeddings. Word and topic matching remain available if the model times out. The last topic can be used for up to 24 hours. Deleting local entries does not retract information already sent during a conversation.

@@ -102,13 +102,14 @@ final class LumaSheet extends FrameLayout {
         body.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         input.requestFocus();
     }
-    EditText field(String hint,String value){
+    EditText field(String hint,String value){return field(hint,value,56);}
+    EditText field(String hint,String value,int limit){
         EditText t=new EditText(getContext());
         t.setHint(hint);t.setHintTextColor(colors.muted);t.setTextSize(18);t.setTextColor(colors.ink);
         t.setHighlightColor(colors.stroke);
         GradientDrawable cursor=surface(getContext(),colors.accent,1);
         cursor.setSize(dp(2),dp(22));t.setTextCursorDrawable(cursor);
-        t.setSingleLine(true);t.setFilters(new InputFilter[]{new InputFilter.LengthFilter(56)});
+        t.setSingleLine(true);t.setFilters(new InputFilter[]{new InputFilter.LengthFilter(limit)});
         t.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         t.setImeOptions(EditorInfo.IME_ACTION_DONE|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         t.setText(value);t.setSelection(t.length());
@@ -204,6 +205,9 @@ final class LumaSheet extends FrameLayout {
                 case "language":
                     c.drawCircle(12,12,9,p);c.drawOval(8,3,16,21,p);
                     c.drawLine(3,12,21,12,p);break;
+                case "update":
+                    c.drawLine(12,3,12,15,p);c.drawLine(7,10,12,15,p);c.drawLine(12,15,17,10,p);
+                    c.drawLine(4,16,4,20,p);c.drawLine(4,20,20,20,p);c.drawLine(20,20,20,16,p);break;
                 case "memory":
                     c.drawRoundRect(4,3,20,21,3,3,p);c.drawLine(8,3,8,21,p);
                     c.drawLine(12,9,16,9,p);c.drawLine(12,13,15,13,p);break;

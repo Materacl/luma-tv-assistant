@@ -47,7 +47,8 @@ Luma runs on **Android TV and Google TV with Android 13 or later and 64-bit ARM*
 | “Find a live jazz concert on YouTube and play the second result.” | GPT-Live and screen control. Enable screenshots for cards without text labels. |
 | “What’s happening in this scene?” | GPT-Live and screenshots. Video audio is optional. |
 | “Luma, remember me.” | GPT-Live, a TV remote with a microphone and consent to create a profile |
-| “Remember that I use Atlas for movies.” | GPT-Live and [memory](docs/SETUP.md#profiles-and-memory) enabled |
+| “We watch movies in Atlas.” | [Shared memory](docs/SETUP.md#shared-and-personal-memories) and automatic household learning |
+| “Remember just for me that I prefer documentaries.” | An identified personal profile |
 | “I love jazz without vocals.” Then “Play some music for work.” | GPT-Live, a personal profile and automatic memory |
 | “Forget jazz.” | A unique match in the current memory |
 
@@ -57,7 +58,11 @@ Luma runs on **Android TV and Google TV with Android 13 or later and 64-bit ARM*
 
 In **Luma profiles**, you can enroll your voice, link an existing YouTube profile and manage memory. Voice comparison and memory search run on the TV. For a typical recommendation, Luma selects up to five relevant facts within 420 characters.
 
-**Choose by name** is off by default. When you enable it, anyone with the remote who knows a profile name can use that profile’s memory and YouTube link during a conversation.
+“We usually watch movies in Atlas” can become a shared preference. “I like documentaries” stays with the identified speaker. Shared facts are available to guests and the optional computer client. Review, edit or delete them under **Right → Memory → Shared memories**.
+
+**Choose by name** is off by default. When enabled with voice recognition, anyone with the remote can view and edit personal entries from the profile menu or use the profile’s memory and YouTube link by name.
+
+Open **Right → [Updates](docs/SETUP.md#updates)** to check GitHub or pick a compatible APK. Luma asks before downloading. Android asks before installing.
 
 Screenshots and player audio start off. Android’s accessibility service can read and interact with other apps. [Review permissions and data sharing](docs/SETUP.md#what-leaves-the-tv) before enabling these features on a shared TV.
 

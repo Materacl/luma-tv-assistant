@@ -137,6 +137,15 @@ public final class SpeakerSetup extends Activity {
         page(tr(R.string.memory_for)+p.name,p.automatic?tr(R.string.auto_on):tr(R.string.only_asked),
             (enabled?"":tr(R.string.all_paused))+
             tr(R.string.auto_note),()->manage(p.name));
+        sheet.link("memory",tr(R.string.manage_entries),"",()->{
+            if(VoiceProfiles.enabled(this)&&VoiceProfiles.trustNames(this)){
+                startActivity(new Intent(this,MemoryEditor.class).putExtra("owner",p.id));
+                return;
+            }
+            Runnable back=()->personalMemory(p);
+            page(tr(R.string.memory),tr(R.string.manage_entries),tr(R.string.editor_locked),back);
+            button(tr(R.string.back),back);
+        });
         button(p.automatic?tr(R.string.auto_disable):tr(R.string.auto_enable),()->{
             try{
                 if(VoiceProfiles.automatic(this,p,!p.automatic))personalMemory(VoiceProfiles.find(this,p.name));

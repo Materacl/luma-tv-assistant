@@ -13,6 +13,8 @@ import org.json.JSONObject;
 
 /** A vault per random user ID. Legacy household context has its own separate key. */
 final class Memory {
+    // Never expose pre-profile searches or conversation history to new household members.
+    private static final LocalVault sharedFacts=new LocalVault("luma.shared.v2","householdFacts");
     private static final LocalVault household=new LocalVault("luma.memory.v1","recall");
     private final LocalVault vault;
     private final SharedPreferences prefs;
@@ -20,15 +22,19 @@ final class Memory {
     private final VoiceProfiles.Person owner;
     private boolean cleared;
     Memory(Context app){this(app,null);}
-    Memory(Context app,VoiceProfiles.Person p){
+    static Memory shared(Context app){return new Memory(app,null,true);}
+    boolean personal(){return owner!=null;}
+    Memory(Context app,VoiceProfiles.Person p){this(app,p,false);}
+    private Memory(Context app,VoiceProfiles.Person p,boolean shared){
         this.app=app;owner=p;prefs=app.getSharedPreferences("voice",0);
-        vault=p==null?household:personalVault(p.id);
+        vault=shared?sharedFacts:p==null?household:personalVault(p.id);
     }
     private static LocalVault personalVault(String id){
         if(!People.validId(id))throw new IllegalArgumentException();
         return new LocalVault("luma.user.v1."+id,"recall."+id);
     }
     private boolean available(){
+        if(vault==sharedFacts)return true;
         if(owner==null)return !VoiceProfiles.personal(app);
         if(!VoiceProfiles.enabled(app))return false;
         try{
@@ -47,7 +53,9 @@ final class Memory {
         VectorIndex.discard(app,vault);
         return ok;
     }
-    static boolean clear(Context app){return purge(app,household);}
+    static boolean clear(Context app){
+        synchronized(Memory.class){return purge(app,household)&purge(app,sharedFacts);}
+    }
     static boolean erase(Context app,String id){return purge(app,personalVault(id));}
     // The model can answer a statement without asking for personal_context.
     // In that case verify this turn locally. Never reuse an earlier voice match.
@@ -100,8 +108,71 @@ final class Memory {
         return r;
     }
     private boolean write(Recall r)throws Exception{
-        if(!available()||!prefs.getBoolean("memory",true))return false;
+        return prefs.getBoolean("memory",true)&&persist(r);
+    }
+    private boolean persist(Recall r)throws Exception{
+        if(!available())return false;
         return vault.write(prefs,data(r,r.facts).put("topicAt",r.topicAt).put("searchAt",r.searchAt));
+    }
+    // The two indexes are independent. Both share one context budget.
+    static String combined(Context app,Memory bank,String question){
+        long stamp=revision();
+        String mine=bank==null?"":bank.context(question);
+        String common=shared(app).context(question);
+        if(stamp!=revision()||!app.getSharedPreferences("voice",0).getBoolean("memory",true))return "";
+        try{
+            JSONObject result=mine.isEmpty()?new JSONObject():new JSONObject(mine);
+            if(!common.isEmpty()){
+                JSONArray personal=result.optJSONArray("preferences");
+                JSONArray all=new JSONObject(common).getJSONArray("preferences");
+                List<String> privateList=new java.util.ArrayList<>(),sharedList=new java.util.ArrayList<>();
+                if(personal!=null)for(int i=0;i<personal.length();i++)privateList.add(personal.getString(i));
+                for(int i=0;i<all.length();i++)sharedList.add(all.getString(i));
+                JSONArray included=new JSONArray(),kept=new JSONArray();
+                for(String f:MemoryScope.merge(privateList,sharedList)){
+                    if(privateList.contains(f))kept.put(f);else included.put(f);
+                }
+                if(personal!=null)result.put("preferences",kept);
+                if(included.length()>0)result.put("household",included);
+            }
+            return result.length()==0?"":result.toString();
+        }catch(Exception e){return "";}
+    }
+    void learnShared(String phrase,VoiceProfiles.Person speaker){
+        synchronized(Memory.class){
+            if(vault!=sharedFacts||cleared||!prefs.getBoolean("memory",true)||
+                    !prefs.getBoolean("sharedAuto",true)||!MemoryScope.automatic(phrase))return;
+            try{
+                if(speaker!=null&&speaker.personal()){
+                    VoiceProfiles.Person known=VoiceProfiles.find(app,speaker.name);
+                    if(known==null||!known.id.equals(speaker.id)||!known.automatic)return;
+                }
+                Recall r=read();
+                if(r.facts.contains(phrase))return;
+                r.learn(List.of(phrase));
+                if(write(r))new VectorIndex(app,vault).warm(r.facts);
+            }catch(Exception ignored){}
+        }
+    }
+    List<String> entries()throws Exception{
+        synchronized(Memory.class){
+            if(!available())throw new IllegalStateException();
+            return List.copyOf(read().facts);
+        }
+    }
+    boolean change(String original,String replacement){
+        synchronized(Memory.class){
+            try{
+                if(!available())return false;
+                Recall r=read();
+                if(!r.replace(original,replacement))return false;
+                invalidatePending();
+                if(!persist(r))return false;
+                VectorIndex.discard(app,vault);
+                new VectorIndex(app,vault).warm(r.facts);
+                return true;
+            }catch(Exception e){return false;}
+        }
     }
     String context(String question){
         if(RecallSearch.skip(question))return "";
@@ -142,8 +213,9 @@ final class Memory {
         synchronized(Memory.class){
             if(!available())return tr(R.string.unknown_memory);
             if(owner!=null&&People.sharedRequest(spoken))return tr(R.string.no_memory_changes);
+            boolean shared=vault==sharedFacts;
             String op=args.optString("operation"),value=args.optString("value").trim();
-            if("clear".equals(op)&&Recall.authorizedClear(spoken)){
+            if("clear".equals(op)&&(shared?MemoryScope.clearShared(spoken):Recall.authorizedClear(spoken))){
                 cleared=true;
                 return purge(app,vault)?scope()+tr(R.string.cleared):tr(R.string.memory_error);
             }

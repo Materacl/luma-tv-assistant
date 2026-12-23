@@ -37,6 +37,12 @@ final class Preferences {
     private static final Pattern TRAILING=Pattern.compile("(?iu)\\s+(?:и|но|а|and|but)$");
     private static final Pattern VAGUE=Pattern.compile(
         "(?:это|этот|эту|то|так|вот это|такое|такой|такие|его|ее|их|эти|ту|тут|тебя|его тоже|когда|что|как|тоже|больше|очень|it|that|them|this|you|to|the|when|that one|these|those|this one)(?: тоже)?");
+    static boolean safeForHousehold(String phrase){
+        String q=Recall.norm(phrase);
+        return !privateTurn(phrase)&&!EXCLUDE.matcher(q).find()&&!TEMPORARY.matcher(q).find()
+            &&!UNSAFE_HINT.matcher(q.replaceAll("(?:^| )мы(?= |$)"," ")).find()&&!phrase.matches("(?s).*[?«»“”„\"<>@:\\p{C}].*")
+            &&!phrase.matches("(?s).*?[.!;…]\\s*\\p{L}.*")&&!q.matches(".*(?:^| )(?:секрет|пациент|счет|карта|деньги|доступ|пароль|ключ|номер|адрес|пенсия|болеем|лечимся|account|medical|home address|card|private|password|passwords|money|medication|salary)(?: |$).*");
+    }
     static boolean privateTurn(String spoken){
         return NO_LEARN.matcher(Recall.norm(spoken)).find();
     }
@@ -56,6 +62,8 @@ final class Preferences {
         if(spoken==null||spoken.length()>512||privateTurn(spoken)||Recall.memoryTalk(spoken)||
             People.sharedRequest(spoken)||People.memoryQuestion(spoken)||YouTubeProfiles.mentions(spoken)||
             spoken.matches("(?s).*[«»“”„\"<>@:\\p{C}].*")||!Recall.nonSensitive(spoken))return out;
+        if(MemoryScope.appTopic(spoken)!=0&&safeForHousehold(spoken)&&Recall.safe(spoken)
+                &&Recall.norm(spoken).matches("^(?:я |i |смотрю |слушаю |использую ).*"))return List.of(spoken.trim());
         String cleaned=spoken.replaceFirst("(?iu)^если честно(?:[, ]+|$)","").trim();
         if(EXCLUDE.matcher(Recall.norm(cleaned)).find())return out;
         // A follow-up question is fine. A question about the preference itself isn't evidence.
@@ -90,6 +98,8 @@ final class Preferences {
     // Never infer that two different interests are mutually exclusive.
     static String key(String fact){
         String q=Recall.norm(fact).replaceFirst("^(?:что |that )","");
+        int app=MemoryScope.appTopic(q);
+        if(app!=0)return "media app "+app;
         Matcher m=DIRECT.matcher(q);
         if(!m.matches()){
             String subject=q.replaceFirst(" (?:я|мне) (?:больше |вообще |теперь |очень )*(?:не )?(?:люблю|нравится|нравятся|предпочитаю|обожаю)$","");

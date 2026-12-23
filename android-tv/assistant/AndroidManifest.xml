@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.materacl.luma"
-    android:versionCode="22" android:versionName="1.8.2">
+    android:versionCode="23" android:versionName="1.9">
     <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="35"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <uses-feature android:name="android.software.leanback"/>
@@ -11,7 +11,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <queries>
+        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="content" android:mimeType="application/vnd.android.package-archive"/></intent>
         <package android:name="com.google.android.youtube.tv"/>
         <package android:name="org.smarttube.stable"/>
         <package android:name="ru.kinopoisk.tv"/>
@@ -27,6 +29,10 @@
     <application android:name=".Luma" android:localeConfig="@xml/locales" android:label="Luma" android:theme="@style/PanelTheme" android:icon="@drawable/icon"
         android:banner="@drawable/banner" android:allowBackup="false" android:usesCleartextTraffic="false"
         android:extractNativeLibs="true">
+        <activity android:name=".MemoryEditor" android:exported="false" android:excludeFromRecents="true"/>
+        <activity android:name=".Updates" android:exported="false" android:excludeFromRecents="true"/>
+        <provider android:name=".UpdateFile" android:authorities="io.github.materacl.luma.updates"
+            android:exported="false" android:grantUriPermissions="true"/>
         <activity android:name=".Panel" android:exported="false" android:excludeFromRecents="true"
             android:launchMode="singleTask" android:screenOrientation="landscape"/>
         <activity-alias android:name=".Launcher" android:targetActivity=".Panel" android:exported="true">
